@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "loda",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/d/*", "/media/*", "/feeds/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "loda-store",
+      "database_id": "c776ff63-bddd-4ce4-9386-08d8052b374b",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "loda-ipa"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 3 * * *"]
+  },
+  "vars": {
+    "R2_BUCKET_NAME": "loda-ipa",
+    "D1_DATABASE_NAME": "loda-store",
+    "ENVIRONMENT": "production",
+    "LODA_PUBLIC_URL": "https://loda.loda-store.workers.dev"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

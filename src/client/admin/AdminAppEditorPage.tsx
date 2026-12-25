@@ -1,0 +1,326 @@
+import { useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import type { AdminAppDetail, AppStatus, CategoryDto } from '../../shared/types';
+import { api } from '../api';
+import { AppAssetsPanel } from './AppAssetsPanel';
+import { AppDetailsForm } from './AppDetailsForm';
+import { AppVersionsPanel } from './AppVersionsPanel';
+import { Icon } from '../components/Icons';
+import { ConfirmModal, ErrorBlock, LoadingBlock, StatusBadge } from '../components/ui';
+import { formatDateTime, formatNumber } from '../../shared/format';
+import { useAsync, useTitle, useToast } from '../state';
+
+interface EditorData {
+  app: AdminAppDetail | null;
+  categories: CategoryDto[];
+}
+
+function statusToast(status: AppStatus): string {
+  if (status === 'published') return 'نُشر التطبيق وأصبح ظاهرًا في المتجر والمغذيات.';
+  if (status === 'archived') return 'أُرشف التطبيق وأُخفي من المتجر والمغذيات.';
+  return 'أُعيد التطبيق إلى المسودات وأُخفي من المتجر.';
+}
+
+export function AdminAppEditorPage() {
+  const { id } = useParams();
+  const isCreate = !id;
+  const navigate = useNavigate();
+  const toast = useToast();
+  useTitle(isCreate ? 'إضافة تطبيق | لوحة إدارة لودا' : 'تعديل التطبيق | لوحة إدارة لودا');
+
+  const result = useAsync<EditorData>(async () => {
+    const categories = (await api.adminCategories()).items;
+    if (!id) return { app: null, categories };
+    const response = await api.adminApp(id);
+    return { app: response.app, categories };
+  }, [id]);
+
+  const [statusPending, setStatusPending] = useState<AppStatus | null>(null);
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const setApp = useCallback(
+    (updated: AdminAppDetail) => {
+      result.setData((current) => (current ? { ...current, app: updated } : current));
+    },
+    [result.setData],
+  );
+
+  if (result.loading && !result.data) {
+    return <LoadingBlock label="جارٍ تحميل التطبيق…" />;
+  }
+
+  if (result.error && !result.data) {
+    return (
+      <div className="stack" style={{ gap: 14 }}>
+        <Link to="/admin/apps" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }}>
+          <Icon name="arrowRight" size={16} />
+          العودة إلى التطبيقات
+        </Link>
+        <ErrorBlock message={result.error} onRetry={result.reload} />
+      </div>
+    );
+  }
+
+  if (!result.data) return null;
+  const { app, categories } = result.data;
+
+  if (isCreate || !app) {
+    if (!isCreate && !result.loading) {
+      return (
+        <div className="stack" style={{ gap: 14 }}>
+          <Link to="/admin/apps" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }}>
+            <Icon name="arrowRight" size={16} />
+            العودة إلى التطبيقات
+          </Link>
+          <div className="empty">
+            <span className="empty-icon">
+              <Icon name="package" size={28} />
+            </span>
+            <h3>التطبيق غير موجود</h3>
+            <p>ربما حُذف التطبيق أو أن الرابط غير صحيح.</p>
+            <Link to="/admin/apps" className="btn btn-primary">
+              <Icon name="grid" size={17} />
+              قائمة التطبيقات
+            </Link>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="stack" style={{ gap: 18 }}>
+        <div className="row-between">
+          <div>
+            <Link to="/admin/apps" className="btn btn-ghost btn-sm">
+              <Icon name="arrowRight" size={16} />
+              العودة إلى التطبيقات
+            </Link>
+            <h2 style={{ marginTop: 12, fontSize: '1.45rem' }}>إضافة تطبيق جديد</h2>
+            <p className="muted" style={{ fontSize: '0.9rem', marginTop: 4 }}>
+              أدخل بيانات التطبيق أولًا. بعد الإنشاء ستتمكن من رفع الأيقونة واللقطات وملف IPA ثم نشره.
+            </p>
+          </div>
+        </div>
+        <section className="panel">
+          <AppDetailsForm
+            app={null}
+            categories={categories}
+            onSaved={(created, wasCreated) => {
+              if (wasCreated) navigate(`/admin/apps/${created.id}`, { replace: true });
+            }}
+          />
+        </section>
+      </div>
+    );
+  }
+
+  const hasIcon = Boolean(app.iconKey);
+  const hasPublishedVersion = app.publishedVersionCount > 0;
+  const published = app.status === 'published';
+
+  const runStatus = async (status: AppStatus) => {
+    setStatusBusy(true);
+    try {
+      const response = await api.setAppStatus(app.id, status);
+      setApp(response.app);
+      toast.success(statusToast(status));
+      setStatusPending(null);
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const runDelete = async () => {
+    setDeleteBusy(true);
+    try {
+      await api.deleteApp(app.id);
+      toast.success(`حُذف «${app.name}» وجميع ملفاته نهائيًا.`);
+      setDeleteOpen(false);
+      navigate('/admin/apps', { replace: true });
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
+  return (
+    <div className="stack" style={{ gap: 18 }}>
+      <div className="admin-page-head">
+        <div>
+          <Link to="/admin/apps" className="btn btn-ghost btn-sm">
+            <Icon name="arrowRight" size={16} />
+            العودة إلى التطبيقات
+          </Link>
+          <div className="row" style={{ marginTop: 12, alignItems: 'center' }}>
+            <h2>{app.name}</h2>
+            <StatusBadge status={app.status} />
+            {app.featured ? (
+              <span className="badge badge-gold">
+                <Icon name="star" size={12} />
+                مميّز
+              </span>
+            ) : null}
+          </div>
+          <p>
+            <span className="mono ltr">{app.slug}</span> · أُنشئ {formatDateTime(app.createdAt)} ·{' '}
+            {formatNumber(app.downloadCount)} تنزيل
+          </p>
+        </div>
+        <div className="row">
+          {published ? (
+            <Link to={`/apps/${app.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+              <Icon name="external" size={16} />
+              عرض في المتجر
+            </Link>
+          ) : null}
+          <Link to="/admin/apps" className="btn btn-ghost">
+            <Icon name="list" size={16} />
+            كل التطبيقات
+          </Link>
+        </div>
+      </div>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h3>
+              <Icon name="shield" size={18} />
+              حالة النشر
+            </h3>
+            <p>يظهر التطبيق في المتجر والمغذيات فقط عندما تكون حالته «منشور» ويوجد إصدار منشور واحد على الأقل.</p>
+          </div>
+          <div className="row">
+            {published ? (
+              <>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStatusPending('draft')}>
+                  <Icon name="edit" size={15} />
+                  إعادة إلى المسودات
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStatusPending('archived')}>
+                  <Icon name="archive" size={15} />
+                  أرشفة وإخفاء
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setStatusPending('published')}>
+                <Icon name="checkCircle" size={15} />
+                نشر التطبيق
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="panel-body stack" style={{ gap: 14 }}>
+          <div className="row" style={{ gap: 8 }}>
+            <span className={`badge ${hasIcon ? 'badge-success' : 'badge-danger'}`}>
+              <Icon name={hasIcon ? 'checkCircle' : 'alertCircle'} size={13} />
+              أيقونة {hasIcon ? 'مرفوعة' : 'مفقودة'}
+            </span>
+            <span className={`badge ${hasPublishedVersion ? 'badge-success' : 'badge-danger'}`}>
+              <Icon name={hasPublishedVersion ? 'checkCircle' : 'alertCircle'} size={13} />
+              {hasPublishedVersion ? `${app.publishedVersionCount} إصدار منشور` : 'لا يوجد إصدار منشور'}
+            </span>
+            <span className="badge badge-muted">{app.versionCount} إصدار إجمالًا</span>
+            {app.publishedAt ? (
+              <span className="badge badge-muted">نُشر لأول مرة: {formatDateTime(app.publishedAt)}</span>
+            ) : null}
+          </div>
+
+          {!published && !(hasIcon && hasPublishedVersion) ? (
+            <div className="alert alert-warn">
+              <Icon name="alertTriangle" size={18} />
+              <div>
+                لن يسمح الخادم بنشر التطبيق قبل استيفاء الشروط:
+                {!hasIcon ? <span> ارفع أيقونة التطبيق من قسم الأصول بالأسفل.</span> : null}
+                {!hasPublishedVersion ? <span> ارفع إصدارًا منشورًا (أو انشر إصدارًا موجودًا) من قسم الإصدارات.</span> : null}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="panel">
+        <AppDetailsForm app={app} categories={categories} onSaved={(updated) => setApp(updated)} />
+      </section>
+
+      <AppAssetsPanel app={app} onAppChange={setApp} />
+
+      <AppVersionsPanel app={app} onAppChange={setApp} />
+
+      <section className="panel danger-zone">
+        <div className="panel-head">
+          <div>
+            <h3>
+              <Icon name="alertTriangle" size={18} />
+              منطقة الخطر
+            </h3>
+            <p>حذف التطبيق نهائي ولا يمكن التراجع عنه.</p>
+          </div>
+        </div>
+        <div className="panel-body row-between">
+          <p className="field-hint" style={{ maxWidth: 620 }}>
+            سيؤدي حذف التطبيق إلى إزالة صفحته وبياناته وجميع إصداراته وصوره وأيقونته وملفات IPA المخزّنة في R2. لن تعمل
+            روابط التنزيل أو المغذيات التي تشير إليه بعد الحذف.
+          </p>
+          <button type="button" className="btn btn-danger" onClick={() => setDeleteOpen(true)}>
+            <Icon name="trash" size={17} />
+            حذف التطبيق نهائيًا
+          </button>
+        </div>
+      </section>
+
+      <ConfirmModal
+        open={statusPending !== null}
+        title="تغيير حالة نشر التطبيق"
+        message={
+          statusPending === 'published' ? (
+            <>
+              سيظهر «{app.name}» في المتجر العام ومغذيات AltStore وSideStore وFeather وESign. تأكد من أنك تملك ترخيص
+              توزيع التطبيق وأن بياناته وأصوله وإصداره المنشور صحيحة.
+            </>
+          ) : statusPending === 'archived' ? (
+            <>
+              ستُخفى صفحة «{app.name}» وتُزال إصداراته من المغذيات فورًا، وتبقى بياناته وملفاته محفوظة لإمكانية إعادة
+              النشر لاحقًا.
+            </>
+          ) : (
+            <>
+              سيعود «{app.name}» إلى حالة المسودة ويختفي من المتجر والمغذيات، مع بقاء الإصدارات والأصول كما هي.
+            </>
+          )
+        }
+        confirmLabel={
+          statusPending === 'published' ? 'نشر التطبيق' : statusPending === 'archived' ? 'أرشفة التطبيق' : 'إعادة إلى المسودات'
+        }
+        busy={statusBusy}
+        onCancel={() => {
+          if (!statusBusy) setStatusPending(null);
+        }}
+        onConfirm={() => {
+          if (statusPending) void runStatus(statusPending);
+        }}
+      />
+
+      <ConfirmModal
+        open={deleteOpen}
+        title="حذف التطبيق نهائيًا؟"
+        message={
+          <>
+            سيُحذف «{app.name}» مع جميع الإصدارات ({app.versionCount}) والصور والأيقونة وملفات IPA المخزّنة نهائيًا، ولن
+            يمكن التراجع.
+          </>
+        }
+        confirmLabel="حذف نهائيًا"
+        danger
+        busy={deleteBusy}
+        onCancel={() => {
+          if (!deleteBusy) setDeleteOpen(false);
+        }}
+        onConfirm={() => void runDelete()}
+      />
+    </div>
+  );
+}

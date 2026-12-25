@@ -1,0 +1,46 @@
+{
+  "name": "loda-store",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "متجر لودا — منصة توزيع تطبيقات iOS المصرّح بها مع لوحة إدارة ومغذيات AltStore وSideStore وFeather وESign",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:worker": "wrangler dev --port 8787",
+    "dev:all": "node scripts/dev-all.mjs",
+    "build": "npm run typecheck && vite build",
+    "build:worker": "esbuild src/worker/index.ts --bundle --format=esm --platform=neutral --conditions=workerd,worker,browser --target=es2022 --outfile=dist/worker/index.js --log-level=warning",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "db:migrate:local": "wrangler d1 migrations apply loda-store --local",
+    "db:migrate:remote": "wrangler d1 migrations apply loda-store --remote",
+    "deploy": "npm run build && npm run build:worker && wrangler deploy",
+    "deploy:api": "npm run build && npm run build:worker && node scripts/deploy-api.mjs",
+    "preview": "npm run build && wrangler dev --port 8787",
+    "backup:local": "node scripts/backup-d1.mjs --local",
+    "backup:remote": "node scripts/backup-d1.mjs --remote"
+  },
+  "dependencies": {
+    "hash-wasm": "^4.13.0",
+    "hono": "^5.0.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@noble/hashes": "^1.8.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
+  }
+}

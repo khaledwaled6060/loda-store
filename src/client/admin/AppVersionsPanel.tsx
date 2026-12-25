@@ -1,0 +1,721 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
+import type { AdminAppDetail, AdminUploadDto, AdminVersionDto } from '../../shared/types';
+import { api } from '../api';
+import { Icon } from '../components/Icons';
+import { ConfirmModal, Spinner, StatusBadge } from '../components/ui';
+import { uploadIpa, type UploadProgress } from '../lib/upload';
+import { formatBytes, formatDateTime, formatNumber, shortSha } from '../../shared/format';
+import { useAsync, useToast } from '../state';
+
+const MAX_IPA_BYTES = 4 * 1024 * 1024 * 1024;
+const OS_RE = /^\d+(?:\.\d+){0,2}$/;
+
+const UPLOAD_STATUS_LABEL: Record<AdminUploadDto['status'], string> = {
+  uploading: 'جارٍ الرفع',
+  completed: 'مكتمل',
+  failed: 'فشل',
+  aborted: 'ملغى',
+};
+
+function uploadStatusClass(status: AdminUploadDto['status']): string {
+  if (status === 'completed') return 'badge badge-success';
+  if (status === 'failed') return 'badge badge-danger';
+  if (status === 'uploading') return 'badge badge-gold';
+  return 'badge badge-muted';
+}
+
+interface EditState {
+  id: string;
+  version: string;
+  minOs: string;
+  changelog: string;
+}
+
+export function AppVersionsPanel({
+  app,
+  onAppChange,
+}: {
+  app: AdminAppDetail;
+  onAppChange: (app: AdminAppDetail) => void;
+}) {
+  const toast = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadPanelRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const [version, setVersion] = useState('');
+  const [build, setBuild] = useState('');
+  const [minOs, setMinOs] = useState('');
+  const [changelog, setChangelog] = useState('');
+  const [publish, setPublish] = useState(true);
+
+  const [file, setFile] = useState<File | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [replaceTarget, setReplaceTarget] = useState<AdminVersionDto | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+
+  const [busyVersionId, setBusyVersionId] = useState<string | null>(null);
+  const [edit, setEdit] = useState<EditState | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
+  const [deleting, setDeleting] = useState<AdminVersionDto | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const uploads = useAsync(() => api.uploads(), [app.id]);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!edit) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !editBusy) setEdit(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [edit, editBusy]);
+
+  const recentUploads = useMemo(
+    () => (uploads.data?.items ?? []).filter((item) => item.appId === app.id).slice(0, 6),
+    [uploads.data, app.id],
+  );
+
+  const setSelectedFile = (next: File | null) => {
+    if (!next) {
+      setFile(null);
+      return;
+    }
+    if (!/\.ipa$/i.test(next.name)) {
+      toast.error('اختر ملفًا بامتداد .ipa فقط.');
+      return;
+    }
+    if (next.size <= 0) {
+      toast.error('الملف المختار فارغ.');
+      return;
+    }
+    if (next.size > MAX_IPA_BYTES) {
+      toast.error('حجم الملف يتجاوز الحد الأقصى (4 غيغابايت).');
+      return;
+    }
+    setFile(next);
+  };
+
+  const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
+    setSelectedFile(event.target.files?.[0] ?? null);
+  };
+
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragOver(false);
+    if (uploading) return;
+    setSelectedFile(event.dataTransfer.files?.[0] ?? null);
+  };
+
+  const startReplace = (versionRow: AdminVersionDto) => {
+    if (uploading) return;
+    setReplaceTarget(versionRow);
+    setFile(null);
+    setProgress(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    window.setTimeout(() => uploadPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+
+  const cancelReplace = () => {
+    if (uploading) return;
+    setReplaceTarget(null);
+    setFile(null);
+    setProgress(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const submitUpload = async (event: FormEvent) => {
+    event.preventDefault();
+    if (uploading) return;
+    if (!file) {
+      toast.error('اختر ملف IPA أولًا.');
+      return;
+    }
+    if (!replaceTarget) {
+      if (!version.trim()) {
+        toast.error('رقم الإصدار مطلوب (مثال: 1.0.0).');
+        return;
+      }
+    }
+    if (!replaceTarget && minOs.trim() && !OS_RE.test(minOs.trim())) {
+      toast.error('أدنى إصدار iOS غير صالح. استخدم صيغة مثل 16.0 أو 16.4.1.');
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setUploading(true);
+    setProgress({ phase: 'hashing', percent: 0, message: 'حساب بصمة SHA-256 للملف…' });
+
+    const target = replaceTarget;
+    try {
+      const input = target
+        ? { replaceVersionId: target.id }
+        : {
+            appId: app.id,
+            version: version.trim(),
+            build: build.trim(),
+            minOs: minOs.trim() || null,
+            changelog: changelog.trim(),
+            publish,
+          };
+      const result = await uploadIpa(file, input, {
+        signal: controller.signal,
+        onProgress: setProgress,
+      });
+      const refreshed = await api.adminApp(app.id);
+      onAppChange(refreshed.app);
+      toast.success(
+        target
+          ? `استُبدل ملف الإصدار ${target.version} بنجاح بعد اجتياز التحقق.`
+          : `رُفع الإصدار ${result.version.version} واجتاز التحقق من بنية IPA.`,
+      );
+      setFile(null);
+      setReplaceTarget(null);
+      setVersion('');
+      setBuild('');
+      setMinOs('');
+      setChangelog('');
+      setPublish(true);
+      setProgress(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        toast.info('أُلغي رفع الملف.');
+      } else {
+        toast.error(err);
+      }
+      setProgress(null);
+    } finally {
+      setUploading(false);
+      abortRef.current = null;
+      uploads.reload();
+    }
+  };
+
+  const toggleVersionStatus = async (versionRow: AdminVersionDto) => {
+    const next = versionRow.status === 'published' ? 'draft' : 'published';
+    setBusyVersionId(versionRow.id);
+    try {
+      const response = await api.updateVersion(versionRow.id, { status: next });
+      onAppChange(response.app);
+      toast.success(
+        next === 'published'
+          ? `نُشر الإصدار ${versionRow.version}. إن كان التطبيق منشورًا فسيظهر في المغذيات.`
+          : `سُحب الإصدار ${versionRow.version} من المتجر وأُعيد إلى المسودات.`,
+      );
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setBusyVersionId(null);
+    }
+  };
+
+  const openEdit = (versionRow: AdminVersionDto) => {
+    setEdit({
+      id: versionRow.id,
+      version: versionRow.version,
+      minOs: versionRow.minOs ?? '',
+      changelog: versionRow.changelog ?? '',
+    });
+  };
+
+  const saveEdit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!edit) return;
+    const os = edit.minOs.trim();
+    if (os && !OS_RE.test(os)) {
+      toast.error('أدنى إصدار iOS غير صالح. استخدم صيغة مثل 16.0 أو 16.4.1.');
+      return;
+    }
+    setEditBusy(true);
+    try {
+      const response = await api.updateVersion(edit.id, {
+        minOs: os || null,
+        changelog: edit.changelog.trim(),
+      });
+      onAppChange(response.app);
+      toast.success(`حُدّثت بيانات الإصدار ${edit.version}.`);
+      setEdit(null);
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    try {
+      const response = await api.deleteVersion(deleting.id);
+      onAppChange(response.app);
+      toast.success(`حُذف الإصدار ${deleting.version} وملفه من التخزين نهائيًا.`);
+      setDeleting(null);
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
+  return (
+    <div className="stack" style={{ gap: 20 }}>
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h3>
+              <Icon name="layers" size={18} />
+              الإصدارات
+            </h3>
+            <p>كل إصدار مرتبط بملف IPA واحد مخزّن في R2. يمكنك النشر والسحب والتعديل والاستبدال والحذف.</p>
+          </div>
+          <span className="badge badge-muted">{formatNumber(app.versions.length)} إصدار</span>
+        </div>
+        <div className="panel-body stack" style={{ gap: 12 }}>
+          {app.versions.length === 0 ? (
+            <p className="field-hint" style={{ padding: '16px', border: '1px dashed var(--border-strong)', borderRadius: 14 }}>
+              لا توجد إصدارات بعد. ارفع أول ملف IPA من النموذج أدناه؛ سيُفحص الملف تلقائيًا (بنية الأرشيف، Info.plist،
+              تطابق معرّف الحزمة) قبل حفظ الإصدار.
+            </p>
+          ) : (
+            app.versions.map((versionRow) => {
+              const isLiveLatest = app.status === 'published' && versionRow.version === app.version && versionRow.build === app.build && versionRow.status === 'published';
+              const busy = busyVersionId === versionRow.id || uploading;
+              return (
+                <article key={versionRow.id} className={`version-card${versionRow.status === 'published' ? ' is-published' : ''}`}>
+                  <div className="version-card-head">
+                    <div className="version-card-title">
+                      <strong className="ltr">الإصدار {versionRow.version}</strong>
+                      {versionRow.build ? <span className="badge ltr">بناء {versionRow.build}</span> : null}
+                      <StatusBadge status={versionRow.status} />
+                      {isLiveLatest ? <span className="badge badge-gold">المعروض حاليًا</span> : null}
+                    </div>
+                    <div className="version-card-actions">
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${versionRow.status === 'published' ? 'btn-ghost' : 'btn-soft'}`}
+                        disabled={busy || uploading}
+                        onClick={() => void toggleVersionStatus(versionRow)}
+                      >
+                        {busyVersionId === versionRow.id ? (
+                          <Spinner size="sm" />
+                        ) : (
+                          <Icon name={versionRow.status === 'published' ? 'eyeOff' : 'checkCircle'} size={15} />
+                        )}
+                        {versionRow.status === 'published' ? 'سحب من المتجر' : 'نشر الإصدار'}
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={busy || uploading} onClick={() => openEdit(versionRow)}>
+                        <Icon name="edit" size={15} />
+                        تعديل
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={busy || uploading} onClick={() => startReplace(versionRow)}>
+                        <Icon name="refresh" size={15} />
+                        استبدال الملف
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        disabled={busy || uploading}
+                        onClick={() => setDeleting(versionRow)}
+                      >
+                        <Icon name="trash" size={15} />
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="version-card-meta">
+                    <span>الحجم: <b>{formatBytes(versionRow.sizeBytes)}</b></span>
+                    <span>أدنى iOS: <b className="ltr">{versionRow.minOs ? versionRow.minOs : 'غير محدد'}</b></span>
+                    <span>التنزيلات: <b>{formatNumber(versionRow.downloadCount)}</b></span>
+                    <span>تاريخ الرفع: <b>{formatDateTime(versionRow.createdAt)}</b></span>
+                    {versionRow.publishedAt ? <span>تاريخ النشر: <b>{formatDateTime(versionRow.publishedAt)}</b></span> : null}
+                  </div>
+                  <div className="version-card-meta">
+                    <span>الملف: <b className="mono" dir="ltr">{versionRow.fileName}</b></span>
+                    <span>
+                      SHA-256: <b className="mono" dir="ltr" title={versionRow.sha256}>{shortSha(versionRow.sha256)}</b>
+                    </span>
+                  </div>
+                  {versionRow.changelog ? <p className="version-note">{versionRow.changelog}</p> : null}
+                </article>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      <section ref={uploadPanelRef} className="panel" style={replaceTarget ? { borderColor: 'var(--saffron-line)' } : undefined}>
+        <form onSubmit={submitUpload} noValidate>
+          <div className="panel-head">
+            <div>
+              <h3>
+                <Icon name={replaceTarget ? 'refresh' : 'upload'} size={18} />
+                {replaceTarget ? `استبدال ملف الإصدار ${replaceTarget.version}` : 'رفع إصدار جديد (IPA)'}
+              </h3>
+              <p>
+                {replaceTarget
+                  ? 'سيُستبدل ملف IPA فقط مع الحفاظ على رقم الإصدار والبناء وحالة النشر.'
+                  : 'ارفع ملف IPA مصرّحًا به؛ يتم الرفع على أجزاء 8 ميجابايت ثم يتحقق الخادم من البنية والبصمة.'}
+              </p>
+            </div>
+            {replaceTarget ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={cancelReplace} disabled={uploading}>
+                <Icon name="x" size={15} />
+                إلغاء الاستبدال
+              </button>
+            ) : null}
+          </div>
+
+          <div className="panel-body stack" style={{ gap: 16 }}>
+            {replaceTarget ? (
+              <div className="alert alert-warn">
+                <Icon name="refresh" size={18} />
+                <div>
+                  <strong>وضع استبدال الملف:</strong> الإصدار <span className="ltr">{replaceTarget.version}</span>
+                  {replaceTarget.build ? <> (بناء <span className="ltr">{replaceTarget.build}</span>)</> : null} — الملف الحالي{' '}
+                  <span className="mono" dir="ltr">{replaceTarget.fileName}</span> ({formatBytes(replaceTarget.sizeBytes)}). سيُحذف
+                  الملف القديم من R2 بعد نجاح الاستبدال.
+                </div>
+              </div>
+            ) : (
+              <div className="form-grid">
+                <div className="field">
+                  <label className="field-label" htmlFor="ver-version">رقم الإصدار *</label>
+                  <input
+                    id="ver-version"
+                    className="input input-ltr mono"
+                    value={version}
+                    onChange={(event) => setVersion(event.target.value)}
+                    placeholder="1.0.0"
+                    maxLength={64}
+                    disabled={uploading}
+                  />
+                  <span className="field-hint">مثال: 1.2.0 أو 2.0.1. يجب ألا يتكرر مع نفس رقم البناء.</span>
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="ver-build">
+                    رقم البناء (Build) <span className="optional">اختياري</span>
+                  </label>
+                  <input
+                    id="ver-build"
+                    className="input input-ltr mono"
+                    value={build}
+                    onChange={(event) => setBuild(event.target.value)}
+                    placeholder="100"
+                    maxLength={64}
+                    disabled={uploading}
+                  />
+                  <span className="field-hint">رقم بناء داخلي يميّز الإصدارات التي تتشارك نفس رقم الإصدار.</span>
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="ver-minos">
+                    الحد الأدنى لنظام iOS <span className="optional">اختياري</span>
+                  </label>
+                  <input
+                    id="ver-minos"
+                    className="input input-ltr mono"
+                    value={minOs}
+                    onChange={(event) => setMinOs(event.target.value)}
+                    placeholder="16.0"
+                    maxLength={12}
+                    disabled={uploading}
+                  />
+                  <span className="field-hint">مثال: 16.0 أو 17.4.1. اتركه فارغًا إذا لم يكن محددًا.</span>
+                </div>
+                <div className="field">
+                  <label className="field-label">حالة الإصدار بعد الرفع</label>
+                  <label className="check" style={{ minHeight: 46 }}>
+                    <input
+                      type="checkbox"
+                      checked={publish}
+                      onChange={(event) => setPublish(event.target.checked)}
+                      disabled={uploading}
+                    />
+                    <span>نشر الإصدار فورًا (إن لم يُحدَّد يُحفظ كمسودة)</span>
+                  </label>
+                  <span className="field-hint">نشر الإصدار لا ينشر التطبيق تلقائيًا؛ يجب أن يكون التطبيق منشورًا أيضًا.</span>
+                </div>
+                <div className="field span-2">
+                  <label className="field-label" htmlFor="ver-changelog">
+                    سجل التغييرات <span className="optional">اختياري</span>
+                  </label>
+                  <textarea
+                    id="ver-changelog"
+                    className="textarea"
+                    rows={3}
+                    value={changelog}
+                    onChange={(event) => setChangelog(event.target.value)}
+                    placeholder="ما الجديد في هذا الإصدار؟"
+                    maxLength={6000}
+                    disabled={uploading}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="stack" style={{ gap: 8 }}>
+              <div
+                className={`dropzone${dragOver ? ' is-drag' : ''}${file ? ' has-file' : ''}`}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  if (!uploading) setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={onDrop}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".ipa,application/octet-stream"
+                  aria-label="اختيار ملف IPA"
+                  onChange={onFileInput}
+                  disabled={uploading}
+                />
+                <span className="dropzone-icon">
+                  <Icon name={file ? 'package' : 'upload'} size={24} />
+                </span>
+                {file ? (
+                  <>
+                    <strong className="break" dir="ltr">
+                      {file.name}
+                    </strong>
+                    <span>{formatBytes(file.size)} — جاهز للرفع</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>اسحب ملف IPA هنا أو اضغط للاختيار</strong>
+                    <span>الحد الأقصى 4 غيغابايت · يجب أن يحتوي Payload/&lt;Name&gt;.app/Info.plist</span>
+                  </>
+                )}
+              </div>
+              {file ? (
+                <div className="row">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={uploading}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Icon name="refresh" size={15} />
+                    تغيير الملف
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={uploading}
+                    onClick={() => {
+                      setFile(null);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }}
+                  >
+                    <Icon name="x" size={15} />
+                    إزالة الملف المحدد
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            {progress || uploading ? (
+              <div className="upload-progress" role="status" aria-live="polite">
+                <div className="upload-progress-head">
+                  <strong>
+                    <Icon
+                      name={
+                        progress?.phase === 'hashing'
+                          ? 'shieldCheck'
+                          : progress?.phase === 'finalizing'
+                            ? 'scan'
+                            : progress?.phase === 'starting'
+                              ? 'cloud'
+                              : 'upload'
+                      }
+                      size={16}
+                      style={{ display: 'inline', verticalAlign: 'middle', marginInlineEnd: 6 }}
+                    />
+                    {progress?.message ?? 'جارٍ الرفع…'}
+                  </strong>
+                  <span>{progress ? `${progress.percent}%` : '…'}</span>
+                </div>
+                <div
+                  className={`progress${progress?.phase === 'starting' || progress?.phase === 'finalizing' ? ' progress-indeterminate' : ''}`}
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progress?.percent ?? 0}
+                  aria-label="تقدّم رفع ملف IPA"
+                >
+                  <div
+                    className="progress-bar"
+                    style={{ width: progress?.phase === 'uploading' ? `${progress.percent}%` : undefined }}
+                  />
+                </div>
+                <span className="field-hint">
+                  لا تغلق الصفحة أثناء الرفع. للملفات الكبيرة قد يستغرق حساب البصمة والرفع عدة دقائق حسب سرعة اتصالك.
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="panel-foot">
+            <span className="field-hint">
+              {replaceTarget ? 'سيُرفض الملف الجديد إن لم يطابق معرّف حزمة التطبيق أو بنية IPA.' : 'يُحفظ الإصدار فقط بعد اجتياز فحص البنية ومعرّف الحزمة.'}
+            </span>
+            <div className="row">
+              {uploading ? (
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={() => abortRef.current?.abort()}
+                >
+                  <Icon name="x" size={16} />
+                  إلغاء الرفع
+                </button>
+              ) : null}
+              <button type="submit" className="btn btn-primary" disabled={uploading || !file}>
+                {uploading ? <Spinner size="sm" /> : <Icon name={replaceTarget ? 'refresh' : 'upload'} size={17} />}
+                {uploading ? 'جارٍ الرفع والتحقق…' : replaceTarget ? 'استبدال الملف الآن' : 'رفع الإصدار'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h3>
+              <Icon name="clock" size={18} />
+              آخر عمليات الرفع لهذا التطبيق
+            </h3>
+            <p>سجل جلسات الرفع والتحقق الأخيرة</p>
+          </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={uploads.reload}>
+            <Icon name="refresh" size={15} />
+            تحديث
+          </button>
+        </div>
+        <div className="panel-body flush">
+          {uploads.loading && !uploads.data ? (
+            <div className="table-empty">جارٍ تحميل سجل الرفع…</div>
+          ) : recentUploads.length === 0 ? (
+            <div className="table-empty">لا توجد عمليات رفع مسجّلة لهذا التطبيق بعد.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>الملف</th>
+                    <th>الحجم</th>
+                    <th>الحالة</th>
+                    <th>التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentUploads.map((upload) => (
+                    <tr key={upload.id}>
+                      <td>
+                        <span className="mono ltr break">{upload.fileName}</span>
+                        {upload.error ? (
+                          <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--danger)' }}>{upload.error}</span>
+                        ) : null}
+                      </td>
+                      <td className="nowrap">{formatBytes(upload.totalSize)}</td>
+                      <td>
+                        <span className={uploadStatusClass(upload.status)}>{UPLOAD_STATUS_LABEL[upload.status]}</span>
+                      </td>
+                      <td className="nowrap">{formatDateTime(upload.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {edit ? (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !editBusy) setEdit(null);
+          }}
+        >
+          <div className="modal" role="dialog" aria-modal="true" aria-label={`تعديل الإصدار ${edit.version}`}>
+            <h3>تعديل بيانات الإصدار {edit.version}</h3>
+            <form className="stack" onSubmit={saveEdit} noValidate style={{ marginTop: 12 }}>
+              <div className="field">
+                <label className="field-label" htmlFor="edit-minos">
+                  الحد الأدنى لنظام iOS <span className="optional">اختياري</span>
+                </label>
+                <input
+                  id="edit-minos"
+                  className="input input-ltr mono"
+                  value={edit.minOs}
+                  onChange={(event) => setEdit({ ...edit, minOs: event.target.value })}
+                  placeholder="16.0"
+                  maxLength={12}
+                  disabled={editBusy}
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="edit-changelog">سجل التغييرات</label>
+                <textarea
+                  id="edit-changelog"
+                  className="textarea"
+                  rows={5}
+                  value={edit.changelog}
+                  onChange={(event) => setEdit({ ...edit, changelog: event.target.value })}
+                  placeholder="ما الجديد في هذا الإصدار؟"
+                  maxLength={6000}
+                  disabled={editBusy}
+                />
+              </div>
+              <div className="modal-actions">
+                <button type="submit" className="btn btn-primary" disabled={editBusy}>
+                  {editBusy ? <Spinner size="sm" /> : <Icon name="check" size={17} />}
+                  {editBusy ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => setEdit(null)} disabled={editBusy}>
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      <ConfirmModal
+        open={deleting !== null}
+        title="حذف الإصدار نهائيًا؟"
+        message={
+          deleting ? (
+            <>
+              سيُحذف الإصدار <strong className="ltr">{deleting.version}</strong>
+              {deleting.build ? <> (بناء <span className="ltr">{deleting.build}</span>)</> : null} وملف IPA المرتبط به من
+              التخزين نهائيًا، ولن تعمل روابط التنزيل القديمة له. سجلّات التنزيل السابقة تبقى في الإحصائيات.
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel="حذف الإصدار"
+        danger
+        busy={deleteBusy}
+        onCancel={() => {
+          if (!deleteBusy) setDeleting(null);
+        }}
+        onConfirm={() => void confirmDelete()}
+      />
+    </div>
+  );
+}

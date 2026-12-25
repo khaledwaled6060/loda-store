@@ -1,0 +1,7 @@
+SETUP_TOKEN=replace-with-a-long-random-dev-setup-token
+# Optional: force the public base URL used in feeds (production uses the request origin by default)
+# LODA_PUBLIC_URL=https://store.example.com
+# Optional: R2 custom/CDN domain that serves the bucket directly. When set, /d/ redirects to it after tracking.
+# LODA_CDN_DOMAIN=
+# Optional: additional allowed browser origin for admin mutations in local development
+# APP_ORIGIN=http://localhost:5173
