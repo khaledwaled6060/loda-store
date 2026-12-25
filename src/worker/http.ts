@@ -61,3 +61,24 @@ export function nowIso(): string {
 export function newId(): string {
   return crypto.randomUUID();
 }
+
+/** يتحقق من مصدر طلبات الإدارة غير الآمنة: نفس الأصل، أو APP_ORIGIN، أو أصل محلي أثناء التطوير. */
+export function isAllowedMutationOrigin(
+  origin: string | undefined | null,
+  requestOrigin: string,
+  appOrigin?: string | null,
+): boolean {
+  if (!origin) return true;
+  const clean = origin.trim().replace(/\/+$/, '');
+  const self = requestOrigin.replace(/\/+$/, '');
+  if (clean === self) return true;
+  if (appOrigin && clean === appOrigin.replace(/\/+$/, '')) return true;
+  try {
+    const originUrl = new URL(clean);
+    const requestUrl = new URL(self);
+    const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+    return localHosts.has(originUrl.hostname) && localHosts.has(requestUrl.hostname);
+  } catch {
+    return false;
+  }
+}

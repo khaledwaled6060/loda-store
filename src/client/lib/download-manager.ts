@@ -52,7 +52,18 @@ interface Task {
 
 const DB_NAME = 'loda-downloads';
 const STORE_NAME = 'history';
-const MAX_STREAM_BYTES = 512 * 1024 * 1024;
+/**
+ * حدّ التحقق المحلي من البصمة: 128 ميجابايت بالضبط.
+ *
+ * ملفات IPA المعلن عنها أو التي يظهر حجمها أثناء القراءة بـ ≤ 128 MiB:
+ *   تُخزَّن مؤقتًا في الذاكرة، وتُحسب بصمة SHA-256 تدريجيًا عبر hash-wasm،
+ *   ولا يُحفظ الملف إلا بعد مطابقة البصمة مع sha256 المسجّل في D1.
+ * ملفات > 128 MiB (أو غير معروفة الحجم وتجاوزت الحد):
+ *   يُلغى التخزين المؤقت فورًا ويُفوَّض التنزيل إلى مدير تنزيلات المتصفح،
+ *   دون تحقق SHA-256 في المتصفح (التحقق الخادمي يظل مطبّقًا عند الرفع).
+ */
+const MAX_STREAM_BYTES = 128 * 1024 * 1024;
+const NATIVE_HANDOFF_REASON = 'الملف أكبر من 128 ميجابايت؛ تم تفويضه لمدير تنزيلات المتصفح دون تحقق محلي من البصمة.';
 const MAX_AUTO_RETRIES = 2;
 
 function openDb(): Promise<IDBDatabase | null> {
@@ -179,6 +190,13 @@ class DownloadManager {
     for (const listener of this.listeners) listener();
   }
 
+  private releaseBuffers(task: Task, keepChunks = false): void {
+    if (!keepChunks) task.chunks = [];
+    task.hasher = null;
+    task.hashState = null;
+    task.samples = [];
+  }
+
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -228,6 +246,7 @@ class DownloadManager {
     task.stopping = true;
     task.controller?.abort(new DOMException('Paused', 'AbortError'));
     if (task.hasher && task.record.sha256) task.hashState = task.hasher.save();
+    this.releaseBuffers(task, true);
     this.update(
       task,
       { status: 'paused', speedBps: 0, etaSeconds: null, downloadedBytes: task.offset },
@@ -257,11 +276,8 @@ class DownloadManager {
       });
       return;
     }
-    task.chunks = [];
     task.offset = 0;
-    task.hasher = null;
-    task.hashState = null;
-    task.samples = [];
+    this.releaseBuffers(task);
     this.update(task, { status: 'queued', downloadedBytes: 0, error: null, verified: null, speedBps: 0, etaSeconds: null }, false);
     void this.run(task);
   }
@@ -271,7 +287,7 @@ class DownloadManager {
     if (task) {
       task.stopping = true;
       task.controller?.abort(new DOMException('Removed', 'AbortError'));
-      task.chunks = [];
+      this.releaseBuffers(task);
       this.tasks.delete(path);
     }
     this.records.delete(path);
@@ -333,7 +349,8 @@ class DownloadManager {
   private async run(task: Task): Promise<void> {
     const size = task.options.sizeBytes ?? 0;
     if (size > MAX_STREAM_BYTES) {
-      await this.fallbackNative(task, 'الملف كبير جدًا للتحقق المباشر في المتصفح؛ تم تفويضه لمدير تنزيلات المتصفح.');
+      this.releaseBuffers(task);
+      await this.fallbackNative(task, NATIVE_HANDOFF_REASON);
       return;
     }
 
@@ -354,10 +371,8 @@ class DownloadManager {
 
         if (task.stopping || controller.signal.aborted) return;
         if (response.status === 416 && task.offset > 0) {
-          task.chunks = [];
           task.offset = 0;
-          task.hasher = null;
-          task.hashState = null;
+          this.releaseBuffers(task);
           continue;
         }
         if (!response.ok && response.status !== 206) {
@@ -365,10 +380,8 @@ class DownloadManager {
         }
         const isPartial = response.status === 206;
         if (task.offset > 0 && !isPartial) {
-          task.chunks = [];
           task.offset = 0;
-          task.hasher = null;
-          task.hashState = null;
+          this.releaseBuffers(task);
         }
 
         const contentRange = response.headers.get('content-range');
@@ -376,7 +389,8 @@ class DownloadManager {
           (contentRange?.split('/').pop() ?? response.headers.get('content-length') ?? task.options.sizeBytes ?? 0),
         );
         if (total > MAX_STREAM_BYTES) {
-          await this.fallbackNative(task, 'الملف كبير جدًا للتحقق المباشر في المتصفح؛ تم تفويضه لمدير تنزيلات المتصفح.');
+          this.releaseBuffers(task);
+          await this.fallbackNative(task, NATIVE_HANDOFF_REASON);
           return;
         }
 
@@ -393,6 +407,16 @@ class DownloadManager {
           if (done) break;
           if (!value || value.length === 0) continue;
           const chunk = new Uint8Array(value);
+          if (task.offset + chunk.length > MAX_STREAM_BYTES) {
+            try {
+              await reader.cancel();
+            } catch {
+              // تجاهل
+            }
+            this.releaseBuffers(task);
+            await this.fallbackNative(task, NATIVE_HANDOFF_REASON);
+            return;
+          }
           task.chunks.push(chunk);
           task.offset += chunk.length;
           task.hasher?.update(chunk);
@@ -420,9 +444,7 @@ class DownloadManager {
               },
               true,
             );
-            task.chunks = [];
-            task.offset = 0;
-            task.hasher = null;
+            this.releaseBuffers(task);
             return;
           }
         }
@@ -430,6 +452,7 @@ class DownloadManager {
         const blob = new Blob(task.chunks as BlobPart[], {
           type: 'application/octet-stream',
         });
+        this.releaseBuffers(task);
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
@@ -454,7 +477,6 @@ class DownloadManager {
           },
           true,
         );
-        task.chunks = [];
         return;
       } catch (error) {
         if (task.stopping || (error instanceof DOMException && error.name === 'AbortError')) return;

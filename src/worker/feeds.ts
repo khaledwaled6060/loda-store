@@ -6,6 +6,61 @@ import type { FeedAppData } from './db';
 
 const STANDARD_CATEGORIES = new Set<string>(ALTSTORE_CATEGORIES);
 
+/** ذاكرة مؤقتة قصيرة العمر داخل العامل لتقليل ضغط قراءات D1 على المغذيات. */
+export const FEED_CACHE_TTL_MS = 60_000;
+const MAX_FEED_CACHE_ENTRIES = 32;
+
+export interface CachedFeed {
+  body: string;
+  generatedAt: string;
+  expiresAt: number;
+}
+
+const feedCache = new Map<string, CachedFeed>();
+
+export function getCachedFeed(key: string, now = Date.now()): CachedFeed | null {
+  const entry = feedCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= now) {
+    feedCache.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+export function setCachedFeed(key: string, entry: CachedFeed, now = Date.now()): void {
+  if (feedCache.size >= MAX_FEED_CACHE_ENTRIES) {
+    const oldest = feedCache.keys().next().value;
+    if (oldest !== undefined) feedCache.delete(oldest);
+  }
+  feedCache.set(key, { ...entry, expiresAt: now + FEED_CACHE_TTL_MS });
+}
+
+/** يُستدعى بعد أي تعديل إداري ناجح لإبطال النسخ المؤقتة فورًا. */
+export function invalidateFeeds(keyPrefix?: string): void {
+  if (!keyPrefix) {
+    feedCache.clear();
+    return;
+  }
+  for (const key of feedCache.keys()) {
+    if (key.startsWith(keyPrefix)) feedCache.delete(key);
+  }
+}
+
+export function buildFeedBody(
+  kind: keyof ReturnType<typeof buildAllFeeds>,
+  input: FeedInput,
+): { body: string; generatedAt: string } {
+  const feed =
+    kind === 'altstore'
+      ? buildAltstoreFeed(input)
+      : kind === 'feather'
+        ? buildFeatherFeed(input)
+        : buildMasterFeed(input);
+  return { body: JSON.stringify(feed, null, 2), generatedAt: input.generatedAt };
+}
+
+
 export interface FeedInput {
   baseUrl: string;
   generatedAt: string;

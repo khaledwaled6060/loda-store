@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { contentDisposition, parseByteRange } from '../src/worker/range';
+import { contentDisposition, isInitialDownloadRequest, parseByteRange } from '../src/worker/range';
 
 describe('parseByteRange', () => {
   const size = 1000;
@@ -42,6 +42,32 @@ describe('parseByteRange', () => {
 
   it('is case-insensitive for the unit', () => {
     assert.deepEqual(parseByteRange('BYTES=0-9', size), { start: 0, end: 9 });
+  });
+});
+
+describe('isInitialDownloadRequest', () => {
+  const size = 1000;
+
+  it('counts full GET requests without a Range header', () => {
+    assert.equal(isInitialDownloadRequest(undefined, size), true);
+    assert.equal(isInitialDownloadRequest(null, size), true);
+    assert.equal(isInitialDownloadRequest('   ', size), true);
+  });
+
+  it('counts a Range request starting at byte 0', () => {
+    assert.equal(isInitialDownloadRequest('bytes=0-', size), true);
+    assert.equal(isInitialDownloadRequest('bytes=0-499', size), true);
+  });
+
+  it('does not count resumed Range requests', () => {
+    assert.equal(isInitialDownloadRequest('bytes=500-', size), false);
+    assert.equal(isInitialDownloadRequest('bytes=-200', size), false);
+    assert.equal(isInitialDownloadRequest('bytes=1-499', size), false);
+  });
+
+  it('does not count invalid ranges', () => {
+    assert.equal(isInitialDownloadRequest('bytes=abc-def', size), false);
+    assert.equal(isInitialDownloadRequest('items=0-10', size), false);
   });
 });
 

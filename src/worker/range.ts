@@ -26,6 +26,17 @@ export function parseByteRange(header: string | null | undefined, size: number):
   return { start, end };
 }
 
+/**
+ * يحدّد ما إذا كان طلب GET يمثّل تنزيلًا جديدًا يجب احتسابه، أم طلب استئناف Range.
+ * يُحتسب الطلب الذي بلا Range أو الذي يبدأ من البايت 0 فقط؛ طلبات `bytes=N-` (N>0)
+ * هي استئنافات ولا تُحتسب حتى لا تتضخم إحصاءات التنزيل.
+ */
+export function isInitialDownloadRequest(header: string | null | undefined, size: number): boolean {
+  if (!header || !header.trim()) return true;
+  const parsed = parseByteRange(header, size);
+  return parsed !== 'invalid' && parsed !== null && parsed.start === 0;
+}
+
 export function contentDisposition(fileName: string, fallbackName: string): string {
   const fallback = fallbackName.replace(/[^A-Za-z0-9._-]/g, '_') || 'download.ipa';
   const safe = fileName.replace(/[\r\n"]/g, '_').slice(0, 200) || fallback;

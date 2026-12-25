@@ -5,8 +5,13 @@ import type { SiteSettings } from '../src/shared/types';
 import {
   buildAllFeeds,
   buildAltstoreFeed,
+  buildFeedBody,
   buildFeatherFeed,
   buildMasterFeed,
+  FEED_CACHE_TTL_MS,
+  getCachedFeed,
+  invalidateFeeds,
+  setCachedFeed,
   type FeedInput,
 } from '../src/worker/feeds';
 import type { FeedAppData } from '../src/worker/db';
@@ -168,5 +173,40 @@ describe('buildAllFeeds', () => {
     assert.equal((feeds.feather.apps as unknown[]).length, 0);
     assert.equal((feeds.master.apps as unknown[]).length, 0);
     assert.deepEqual((feeds.master.meta as { stats: unknown }).stats, { apps: 0, versions: 0, downloads: 0 });
+  });
+});
+
+describe('feed cache', () => {
+  it('serves cached entries until TTL and expires them', () => {
+    const key = 'https://cache.example|altstore';
+    const now = 1_000_000;
+    setCachedFeed(key, { body: '{"apps":[]}', generatedAt: 't1', expiresAt: 0 }, now);
+    assert.equal(getCachedFeed(key, now + 1000)?.body, '{"apps":[]}');
+    assert.equal(getCachedFeed(key, now + FEED_CACHE_TTL_MS - 1)?.body, '{"apps":[]}');
+    assert.equal(getCachedFeed(key, now + FEED_CACHE_TTL_MS), null);
+    invalidateFeeds();
+  });
+
+  it('invalidates entries by prefix and fully', () => {
+    const a = 'https://cache.example|altstore';
+    const b = 'https://cache.example|master';
+    const c = 'https://other.example|altstore';
+    setCachedFeed(a, { body: 'a', generatedAt: 't', expiresAt: 0 });
+    setCachedFeed(b, { body: 'b', generatedAt: 't', expiresAt: 0 });
+    setCachedFeed(c, { body: 'c', generatedAt: 't', expiresAt: 0 });
+    invalidateFeeds('https://cache.example|');
+    assert.equal(getCachedFeed(a), null);
+    assert.equal(getCachedFeed(b), null);
+    assert.equal(getCachedFeed(c)?.body, 'c');
+    invalidateFeeds();
+    assert.equal(getCachedFeed(c), null);
+  });
+
+  it('builds only the requested feed body', () => {
+    const built = buildFeedBody('feather', input([makeApp()]));
+    const parsed = JSON.parse(built.body) as Record<string, unknown>;
+    assert.equal(parsed.format, 'loda-feather-esign');
+    assert.equal(built.generatedAt, '2026-12-24T00:00:00.000Z');
+    assert.equal((parsed.apps as unknown[]).length, 1);
   });
 });

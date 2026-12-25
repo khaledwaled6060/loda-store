@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from './env';
 import { requireAdmin } from './auth';
 import { runScheduledMaintenance } from './backup';
-import { ApiError } from './http';
+import { invalidateFeeds } from './feeds';
+import { ApiError, isAllowedMutationOrigin } from './http';
 import { publicRoutes } from './routes/public';
 import { authRoutes } from './routes/auth';
 import { adminRoutes } from './routes/admin';
@@ -34,35 +35,24 @@ app.use('*', async (c, next) => {
 app.use('/api/*', async (c, next) => {
   if (!SAFE_METHODS.has(c.req.method)) {
     const origin = c.req.header('origin');
-    if (origin) {
-      const requestUrl = new URL(c.req.url);
-      let allowed = origin === requestUrl.origin;
-      if (!allowed && c.env.APP_ORIGIN) {
-        allowed = origin === c.env.APP_ORIGIN.replace(/\/+$/, '');
-      }
-      if (!allowed) {
-        try {
-          const originUrl = new URL(origin);
-          const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
-          if (localHosts.has(originUrl.hostname) && localHosts.has(requestUrl.hostname)) {
-            allowed = true;
-          }
-        } catch {
-          allowed = false;
-        }
-      }
-      if (!allowed) {
-        return c.json(
-          { error: 'origin_not_allowed', message: 'طلب من مصدر غير مسموح به.' },
-          403,
-        );
-      }
+    if (!isAllowedMutationOrigin(origin, new URL(c.req.url).origin, c.env.APP_ORIGIN)) {
+      return c.json(
+        { error: 'origin_not_allowed', message: 'طلب من مصدر غير مسموح به.' },
+        403,
+      );
     }
   }
   await next();
 });
 
 app.use('/api/admin/*', requireAdmin);
+
+app.use('/api/admin/*', async (c, next) => {
+  await next();
+  if (c.res.status < 400 && !SAFE_METHODS.has(c.req.method)) {
+    invalidateFeeds();
+  }
+});
 
 app.route('/', publicRoutes);
 app.route('/', authRoutes);

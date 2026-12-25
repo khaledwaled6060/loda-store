@@ -15,7 +15,8 @@ export async function buildBackupSnapshot(env: Env): Promise<{ json: string; cre
     env.DB.prepare('SELECT * FROM screenshots ORDER BY app_id, sort_order ASC').all(),
     env.DB.prepare(
       `SELECT day, app_id, version_id, COUNT(*) AS downloads
-       FROM downloads GROUP BY day, app_id, version_id ORDER BY day DESC LIMIT 50000`,
+       FROM downloads WHERE is_resume = 0
+       GROUP BY day, app_id, version_id ORDER BY day DESC LIMIT 50000`,
     ).all(),
   ]);
 

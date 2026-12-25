@@ -718,8 +718,8 @@ adminRoutes.get('/api/admin/analytics', async (c) => {
         (SELECT COUNT(*) FROM apps WHERE status = 'draft') AS draft_apps,
         (SELECT COUNT(*) FROM versions) AS versions,
         (SELECT COALESCE(SUM(download_count), 0) FROM apps) AS downloads,
-        (SELECT COUNT(*) FROM downloads WHERE day >= ?) AS period_downloads,
-        (SELECT COUNT(*) FROM downloads WHERE day = ?) AS downloads_today`,
+        (SELECT COUNT(*) FROM downloads WHERE is_resume = 0 AND day >= ?) AS period_downloads,
+        (SELECT COUNT(*) FROM downloads WHERE is_resume = 0 AND day = ?) AS downloads_today`,
     )
       .bind(startDate, today)
       .first<{
@@ -732,15 +732,15 @@ adminRoutes.get('/api/admin/analytics', async (c) => {
         downloads_today: number;
       }>(),
     c.env.DB.prepare(
-      `SELECT day, COUNT(*) AS downloads FROM downloads WHERE day >= ? GROUP BY day ORDER BY day ASC`,
+      `SELECT day, COUNT(*) AS downloads FROM downloads WHERE is_resume = 0 AND day >= ? GROUP BY day ORDER BY day ASC`,
     )
       .bind(startDate)
       .all<{ day: string; downloads: number }>(),
     c.env.DB.prepare(
       `SELECT a.id, a.name, a.slug, a.icon_key, a.download_count,
-        (SELECT COUNT(*) FROM downloads d WHERE d.app_id = a.id AND d.day >= ?) AS period_downloads
+        (SELECT COUNT(*) FROM downloads d WHERE d.app_id = a.id AND d.is_resume = 0 AND d.day >= ?) AS period_downloads
        FROM apps a
-       WHERE a.download_count > 0 OR EXISTS (SELECT 1 FROM downloads d WHERE d.app_id = a.id AND d.day >= ?)
+       WHERE a.download_count > 0 OR EXISTS (SELECT 1 FROM downloads d WHERE d.app_id = a.id AND d.is_resume = 0 AND d.day >= ?)
        ORDER BY period_downloads DESC, a.download_count DESC LIMIT 10`,
     )
       .bind(startDate, startDate)
@@ -759,7 +759,7 @@ adminRoutes.get('/api/admin/analytics', async (c) => {
     ).all<{ version_id: string; app_name: string; version: string; download_count: number }>(),
     c.env.DB.prepare(
       `SELECT COALESCE(country, '') AS country, COUNT(*) AS downloads
-       FROM downloads WHERE day >= ? GROUP BY country ORDER BY downloads DESC LIMIT 8`,
+       FROM downloads WHERE is_resume = 0 AND day >= ? GROUP BY country ORDER BY downloads DESC LIMIT 8`,
     )
       .bind(startDate)
       .all<{ country: string; downloads: number }>(),
@@ -767,6 +767,7 @@ adminRoutes.get('/api/admin/analytics', async (c) => {
       `SELECT d.id, COALESCE(a.name, d.slug) AS app_name, COALESCE(a.slug, d.slug) AS slug,
               d.version, d.created_at, d.country
        FROM downloads d LEFT JOIN apps a ON a.id = d.app_id
+       WHERE d.is_resume = 0
        ORDER BY d.created_at DESC LIMIT 15`,
     ).all<{
       id: string;
