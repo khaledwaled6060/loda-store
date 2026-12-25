@@ -900,6 +900,7 @@ adminRoutes.delete('/api/admin/backups/:file', async (c) => {
 /* إدارة حسابات المشرفين والأدوار (للمالك فقط) */
 
 adminRoutes.get('/api/admin/admins', async (c) => {
+  if (c.get('admin').role !== 'owner') throw forbidden('قائمة المشرفين متاحة للمالك فقط.');
   const result = await c.env.DB.prepare('SELECT * FROM admins ORDER BY created_at ASC').all<AdminRow>();
   return c.json({ items: (result.results ?? []).map(toAdminUser) satisfies AdminUser[] });
 });
