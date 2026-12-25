@@ -70,6 +70,15 @@ source ~/.config/loda/cloudflare.env
 SETUP_TOKEN="<token>" npm run deploy:api
 ```
 
+### GitHub Actions
+
+يوجد سير عمل في `.github/workflows/deploy.yml` يشغّل `typecheck` و`npm test` و`npm run build` عند كل دفع إلى `main`، ثم يطبّق ترحيلات D1 وينشر العامل إذا توفرت الأسرار التالية في إعدادات المستودع:
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+عند أول نشر على حساب جديد فقط، أضف سرًا مؤقتًا `SETUP_TOKEN` وأنشئ حساب المشرف عبر `/admin`، ثم احذفه من GitHub وCloudflare لتعطيل الإعداد الأولي.
+
 ### المتغيرات والأسرار
 
 | الاسم | النوع | الوصف |
