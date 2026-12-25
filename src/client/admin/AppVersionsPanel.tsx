@@ -11,10 +11,10 @@ const MAX_IPA_BYTES = 4 * 1024 * 1024 * 1024;
 const OS_RE = /^\d+(?:\.\d+){0,2}$/;
 
 const UPLOAD_STATUS_LABEL: Record<AdminUploadDto['status'], string> = {
-  uploading: 'جارٍ الرفع',
-  completed: 'مكتمل',
-  failed: 'فشل',
-  aborted: 'ملغى',
+  uploading: 'Uploading',
+  completed: 'Completed',
+  failed: 'Failed',
+  aborted: 'Aborted',
 };
 
 function uploadStatusClass(status: AdminUploadDto['status']): string {
@@ -89,15 +89,15 @@ export function AppVersionsPanel({
       return;
     }
     if (!/\.ipa$/i.test(next.name)) {
-      toast.error('اختر ملفًا بامتداد .ipa فقط.');
+      toast.error('Only .ipa files are supported.');
       return;
     }
     if (next.size <= 0) {
-      toast.error('الملف المختار فارغ.');
+      toast.error('The selected file is empty.');
       return;
     }
     if (next.size > MAX_IPA_BYTES) {
-      toast.error('حجم الملف يتجاوز الحد الأقصى (4 غيغابايت).');
+      toast.error('File exceeds the 4 GB limit.');
       return;
     }
     setFile(next);
@@ -135,24 +135,24 @@ export function AppVersionsPanel({
     event.preventDefault();
     if (uploading) return;
     if (!file) {
-      toast.error('اختر ملف IPA أولًا.');
+      toast.error('Choose an IPA file first.');
       return;
     }
     if (!replaceTarget) {
       if (!version.trim()) {
-        toast.error('رقم الإصدار مطلوب (مثال: 1.0.0).');
+        toast.error('Version number is required (e.g. 1.0.0).');
         return;
       }
     }
     if (!replaceTarget && minOs.trim() && !OS_RE.test(minOs.trim())) {
-      toast.error('أدنى إصدار iOS غير صالح. استخدم صيغة مثل 16.0 أو 16.4.1.');
+      toast.error('Invalid minimum iOS version. Use a format like 16.0 or 16.4.1.');
       return;
     }
 
     const controller = new AbortController();
     abortRef.current = controller;
     setUploading(true);
-    setProgress({ phase: 'hashing', percent: 0, message: 'حساب بصمة SHA-256 للملف…' });
+    setProgress({ phase: 'hashing', percent: 0, message: 'Calculating SHA-256 hash…' });
 
     const target = replaceTarget;
     try {
@@ -174,8 +174,8 @@ export function AppVersionsPanel({
       onAppChange(refreshed.app);
       toast.success(
         target
-          ? `استُبدل ملف الإصدار ${target.version} بنجاح بعد اجتياز التحقق.`
-          : `رُفع الإصدار ${result.version.version} واجتاز التحقق من بنية IPA.`,
+          ? `Version ${target.version} file replaced successfully after verification.`
+          : `Version ${result.version.version} uploaded and passed IPA structure verification.`,
       );
       setFile(null);
       setReplaceTarget(null);
@@ -188,7 +188,7 @@ export function AppVersionsPanel({
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
-        toast.info('أُلغي رفع الملف.');
+        toast.info('Upload canceled.');
       } else {
         toast.error(err);
       }
@@ -208,8 +208,8 @@ export function AppVersionsPanel({
       onAppChange(response.app);
       toast.success(
         next === 'published'
-          ? `نُشر الإصدار ${versionRow.version}. إن كان التطبيق منشورًا فسيظهر في المغذيات.`
-          : `سُحب الإصدار ${versionRow.version} من المتجر وأُعيد إلى المسودات.`,
+          ? `Version ${versionRow.version} published. It will appear in feeds if the app is published.`
+          : `Version ${versionRow.version} removed from the store and returned to Draft.`,
       );
     } catch (err) {
       toast.error(err);
@@ -232,7 +232,7 @@ export function AppVersionsPanel({
     if (!edit) return;
     const os = edit.minOs.trim();
     if (os && !OS_RE.test(os)) {
-      toast.error('أدنى إصدار iOS غير صالح. استخدم صيغة مثل 16.0 أو 16.4.1.');
+      toast.error('Invalid minimum iOS version. Use a format like 16.0 or 16.4.1.');
       return;
     }
     setEditBusy(true);
@@ -242,7 +242,7 @@ export function AppVersionsPanel({
         changelog: edit.changelog.trim(),
       });
       onAppChange(response.app);
-      toast.success(`حُدّثت بيانات الإصدار ${edit.version}.`);
+      toast.success(`Version ${edit.version} details updated.`);
       setEdit(null);
     } catch (err) {
       toast.error(err);
@@ -257,7 +257,7 @@ export function AppVersionsPanel({
     try {
       const response = await api.deleteVersion(deleting.id);
       onAppChange(response.app);
-      toast.success(`حُذف الإصدار ${deleting.version} وملفه من التخزين نهائيًا.`);
+      toast.success(`Version ${deleting.version} and its file were permanently deleted from storage.`);
       setDeleting(null);
     } catch (err) {
       toast.error(err);
@@ -273,17 +273,17 @@ export function AppVersionsPanel({
           <div>
             <h3>
               <Icon name="layers" size={18} />
-              الإصدارات
+              Versions
             </h3>
-            <p>كل إصدار مرتبط بملف IPA واحد مخزّن في R2. يمكنك النشر والسحب والتعديل والاستبدال والحذف.</p>
+            <p>Each version is linked to one IPA file stored in R2. You can publish, unpublish, edit, replace, and delete.</p>
           </div>
-          <span className="badge badge-muted">{formatNumber(app.versions.length)} إصدار</span>
+          <span className="badge badge-muted">{formatNumber(app.versions.length)} versions</span>
         </div>
         <div className="panel-body stack" style={{ gap: 12 }}>
           {app.versions.length === 0 ? (
             <p className="field-hint" style={{ padding: '16px', border: '1px dashed var(--border-strong)', borderRadius: 14 }}>
-              لا توجد إصدارات بعد. ارفع أول ملف IPA من النموذج أدناه؛ سيُفحص الملف تلقائيًا (بنية الأرشيف، Info.plist،
-              تطابق معرّف الحزمة) قبل حفظ الإصدار.
+              No versions yet. Upload your first IPA file using the form below; the file is automatically checked (archive
+              structure, Info.plist, bundle ID match) before the version is saved.
             </p>
           ) : (
             app.versions.map((versionRow) => {
@@ -293,10 +293,10 @@ export function AppVersionsPanel({
                 <article key={versionRow.id} className={`version-card${versionRow.status === 'published' ? ' is-published' : ''}`}>
                   <div className="version-card-head">
                     <div className="version-card-title">
-                      <strong className="ltr">الإصدار {versionRow.version}</strong>
-                      {versionRow.build ? <span className="badge ltr">بناء {versionRow.build}</span> : null}
+                      <strong className="ltr">Version {versionRow.version}</strong>
+                      {versionRow.build ? <span className="badge ltr">Build {versionRow.build}</span> : null}
                       <StatusBadge status={versionRow.status} />
-                      {isLiveLatest ? <span className="badge badge-gold">المعروض حاليًا</span> : null}
+                      {isLiveLatest ? <span className="badge badge-gold">Live version</span> : null}
                     </div>
                     <div className="version-card-actions">
                       <button
@@ -310,15 +310,15 @@ export function AppVersionsPanel({
                         ) : (
                           <Icon name={versionRow.status === 'published' ? 'eyeOff' : 'checkCircle'} size={15} />
                         )}
-                        {versionRow.status === 'published' ? 'سحب من المتجر' : 'نشر الإصدار'}
+                        {versionRow.status === 'published' ? 'Unpublish' : 'Publish version'}
                       </button>
                       <button type="button" className="btn btn-ghost btn-sm" disabled={busy || uploading} onClick={() => openEdit(versionRow)}>
                         <Icon name="edit" size={15} />
-                        تعديل
+                        Edit
                       </button>
                       <button type="button" className="btn btn-ghost btn-sm" disabled={busy || uploading} onClick={() => startReplace(versionRow)}>
                         <Icon name="refresh" size={15} />
-                        استبدال الملف
+                        Replace file
                       </button>
                       <button
                         type="button"
@@ -327,20 +327,20 @@ export function AppVersionsPanel({
                         onClick={() => setDeleting(versionRow)}
                       >
                         <Icon name="trash" size={15} />
-                        حذف
+                        Delete
                       </button>
                     </div>
                   </div>
 
                   <div className="version-card-meta">
-                    <span>الحجم: <b>{formatBytes(versionRow.sizeBytes)}</b></span>
-                    <span>أدنى iOS: <b className="ltr">{versionRow.minOs ? versionRow.minOs : 'غير محدد'}</b></span>
-                    <span>التنزيلات: <b>{formatNumber(versionRow.downloadCount)}</b></span>
-                    <span>تاريخ الرفع: <b>{formatDateTime(versionRow.createdAt)}</b></span>
-                    {versionRow.publishedAt ? <span>تاريخ النشر: <b>{formatDateTime(versionRow.publishedAt)}</b></span> : null}
+                    <span>Size: <b>{formatBytes(versionRow.sizeBytes)}</b></span>
+                    <span>Min iOS: <b className="ltr">{versionRow.minOs ? versionRow.minOs : 'Not specified'}</b></span>
+                    <span>Downloads: <b>{formatNumber(versionRow.downloadCount)}</b></span>
+                    <span>Uploaded: <b>{formatDateTime(versionRow.createdAt)}</b></span>
+                    {versionRow.publishedAt ? <span>Published: <b>{formatDateTime(versionRow.publishedAt)}</b></span> : null}
                   </div>
                   <div className="version-card-meta">
-                    <span>الملف: <b className="mono" dir="ltr">{versionRow.fileName}</b></span>
+                    <span>File: <b className="mono" dir="ltr">{versionRow.fileName}</b></span>
                     <span>
                       SHA-256: <b className="mono" dir="ltr" title={versionRow.sha256}>{shortSha(versionRow.sha256)}</b>
                     </span>
@@ -359,18 +359,18 @@ export function AppVersionsPanel({
             <div>
               <h3>
                 <Icon name={replaceTarget ? 'refresh' : 'upload'} size={18} />
-                {replaceTarget ? `استبدال ملف الإصدار ${replaceTarget.version}` : 'رفع إصدار جديد (IPA)'}
+                {replaceTarget ? `Replace version ${replaceTarget.version} file` : 'Upload a new version (IPA)'}
               </h3>
               <p>
                 {replaceTarget
-                  ? 'سيُستبدل ملف IPA فقط مع الحفاظ على رقم الإصدار والبناء وحالة النشر.'
-                  : 'ارفع ملف IPA مصرّحًا به؛ يتم الرفع على أجزاء 8 ميجابايت ثم يتحقق الخادم من البنية والبصمة.'}
+                  ? 'Only the IPA file is replaced; version number, build, and publishing status are preserved.'
+                  : 'Upload an authorized IPA file; it is uploaded in 8 MB chunks, then the server verifies its structure and hash.'}
               </p>
             </div>
             {replaceTarget ? (
               <button type="button" className="btn btn-ghost btn-sm" onClick={cancelReplace} disabled={uploading}>
                 <Icon name="x" size={15} />
-                إلغاء الاستبدال
+                Cancel replacement
               </button>
             ) : null}
           </div>
@@ -380,16 +380,16 @@ export function AppVersionsPanel({
               <div className="alert alert-warn">
                 <Icon name="refresh" size={18} />
                 <div>
-                  <strong>وضع استبدال الملف:</strong> الإصدار <span className="ltr">{replaceTarget.version}</span>
-                  {replaceTarget.build ? <> (بناء <span className="ltr">{replaceTarget.build}</span>)</> : null} — الملف الحالي{' '}
-                  <span className="mono" dir="ltr">{replaceTarget.fileName}</span> ({formatBytes(replaceTarget.sizeBytes)}). سيُحذف
-                  الملف القديم من R2 بعد نجاح الاستبدال.
+                  <strong>File replacement mode:</strong> Version <span className="ltr">{replaceTarget.version}</span>
+                  {replaceTarget.build ? <> (Build <span className="ltr">{replaceTarget.build}</span>)</> : null} — current file{' '}
+                  <span className="mono" dir="ltr">{replaceTarget.fileName}</span> ({formatBytes(replaceTarget.sizeBytes)}). The old
+                  file is removed from R2 after a successful replacement.
                 </div>
               </div>
             ) : (
               <div className="form-grid">
                 <div className="field">
-                  <label className="field-label" htmlFor="ver-version">رقم الإصدار *</label>
+                  <label className="field-label" htmlFor="ver-version">Version number *</label>
                   <input
                     id="ver-version"
                     className="input input-ltr mono"
@@ -399,11 +399,11 @@ export function AppVersionsPanel({
                     maxLength={64}
                     disabled={uploading}
                   />
-                  <span className="field-hint">مثال: 1.2.0 أو 2.0.1. يجب ألا يتكرر مع نفس رقم البناء.</span>
+                  <span className="field-hint">e.g. 1.2.0 or 2.0.1. Must be unique for the same build number.</span>
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="ver-build">
-                    رقم البناء (Build) <span className="optional">اختياري</span>
+                    Build number <span className="optional">Optional</span>
                   </label>
                   <input
                     id="ver-build"
@@ -414,11 +414,11 @@ export function AppVersionsPanel({
                     maxLength={64}
                     disabled={uploading}
                   />
-                  <span className="field-hint">رقم بناء داخلي يميّز الإصدارات التي تتشارك نفس رقم الإصدار.</span>
+                  <span className="field-hint">Internal build number that distinguishes releases sharing the same version number.</span>
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="ver-minos">
-                    الحد الأدنى لنظام iOS <span className="optional">اختياري</span>
+                    Minimum iOS <span className="optional">Optional</span>
                   </label>
                   <input
                     id="ver-minos"
@@ -429,10 +429,10 @@ export function AppVersionsPanel({
                     maxLength={12}
                     disabled={uploading}
                   />
-                  <span className="field-hint">مثال: 16.0 أو 17.4.1. اتركه فارغًا إذا لم يكن محددًا.</span>
+                  <span className="field-hint">e.g. 16.0 or 17.4.1. Leave blank if not specified.</span>
                 </div>
                 <div className="field">
-                  <label className="field-label">حالة الإصدار بعد الرفع</label>
+                  <label className="field-label">Version status after upload</label>
                   <label className="check" style={{ minHeight: 46 }}>
                     <input
                       type="checkbox"
@@ -440,13 +440,13 @@ export function AppVersionsPanel({
                       onChange={(event) => setPublish(event.target.checked)}
                       disabled={uploading}
                     />
-                    <span>نشر الإصدار فورًا (إن لم يُحدَّد يُحفظ كمسودة)</span>
+                    <span>Publish version immediately (if unchecked, saved as Draft)</span>
                   </label>
-                  <span className="field-hint">نشر الإصدار لا ينشر التطبيق تلقائيًا؛ يجب أن يكون التطبيق منشورًا أيضًا.</span>
+                  <span className="field-hint">Publishing a version does not publish the app automatically; the app must also be Published.</span>
                 </div>
                 <div className="field span-2">
                   <label className="field-label" htmlFor="ver-changelog">
-                    سجل التغييرات <span className="optional">اختياري</span>
+                    Changelog <span className="optional">Optional</span>
                   </label>
                   <textarea
                     id="ver-changelog"
@@ -454,7 +454,7 @@ export function AppVersionsPanel({
                     rows={3}
                     value={changelog}
                     onChange={(event) => setChangelog(event.target.value)}
-                    placeholder="ما الجديد في هذا الإصدار؟"
+                    placeholder="What's new in this version?"
                     maxLength={6000}
                     disabled={uploading}
                   />
@@ -476,7 +476,7 @@ export function AppVersionsPanel({
                   ref={fileInputRef}
                   type="file"
                   accept=".ipa,application/octet-stream"
-                  aria-label="اختيار ملف IPA"
+                  aria-label="Choose IPA file"
                   onChange={onFileInput}
                   disabled={uploading}
                 />
@@ -488,12 +488,12 @@ export function AppVersionsPanel({
                     <strong className="break" dir="ltr">
                       {file.name}
                     </strong>
-                    <span>{formatBytes(file.size)} — جاهز للرفع</span>
+                    <span>{formatBytes(file.size)} — ready to upload</span>
                   </>
                 ) : (
                   <>
-                    <strong>اسحب ملف IPA هنا أو اضغط للاختيار</strong>
-                    <span>الحد الأقصى 4 غيغابايت · يجب أن يحتوي Payload/&lt;Name&gt;.app/Info.plist</span>
+                    <strong>Drag an IPA file here or click to choose</strong>
+                    <span>Max 4 GB · must contain Payload/&lt;Name&gt;.app/Info.plist</span>
                   </>
                 )}
               </div>
@@ -506,7 +506,7 @@ export function AppVersionsPanel({
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Icon name="refresh" size={15} />
-                    تغيير الملف
+                    Change file
                   </button>
                   <button
                     type="button"
@@ -518,7 +518,7 @@ export function AppVersionsPanel({
                     }}
                   >
                     <Icon name="x" size={15} />
-                    إزالة الملف المحدد
+                    Remove selected file
                   </button>
                 </div>
               ) : null}
@@ -541,7 +541,7 @@ export function AppVersionsPanel({
                       size={16}
                       style={{ display: 'inline', verticalAlign: 'middle', marginInlineEnd: 6 }}
                     />
-                    {progress?.message ?? 'جارٍ الرفع…'}
+                    {progress?.message ?? 'Uploading…'}
                   </strong>
                   <span>{progress ? `${progress.percent}%` : '…'}</span>
                 </div>
@@ -551,7 +551,7 @@ export function AppVersionsPanel({
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progress?.percent ?? 0}
-                  aria-label="تقدّم رفع ملف IPA"
+                  aria-label="IPA upload progress"
                 >
                   <div
                     className="progress-bar"
@@ -559,7 +559,8 @@ export function AppVersionsPanel({
                   />
                 </div>
                 <span className="field-hint">
-                  لا تغلق الصفحة أثناء الرفع. للملفات الكبيرة قد يستغرق حساب البصمة والرفع عدة دقائق حسب سرعة اتصالك.
+                  Do not close the page during upload. For large files, hashing and uploading may take several minutes depending
+                on your connection speed.
                 </span>
               </div>
             ) : null}
@@ -567,7 +568,7 @@ export function AppVersionsPanel({
 
           <div className="panel-foot">
             <span className="field-hint">
-              {replaceTarget ? 'سيُرفض الملف الجديد إن لم يطابق معرّف حزمة التطبيق أو بنية IPA.' : 'يُحفظ الإصدار فقط بعد اجتياز فحص البنية ومعرّف الحزمة.'}
+              {replaceTarget ? 'The new file will be rejected if its bundle ID or IPA structure does not match the app.' : 'A version is saved only after passing the structure and bundle ID checks.'}
             </span>
             <div className="row">
               {uploading ? (
@@ -577,12 +578,12 @@ export function AppVersionsPanel({
                   onClick={() => abortRef.current?.abort()}
                 >
                   <Icon name="x" size={16} />
-                  إلغاء الرفع
+                  Cancel upload
                 </button>
               ) : null}
               <button type="submit" className="btn btn-primary" disabled={uploading || !file}>
                 {uploading ? <Spinner size="sm" /> : <Icon name={replaceTarget ? 'refresh' : 'upload'} size={17} />}
-                {uploading ? 'جارٍ الرفع والتحقق…' : replaceTarget ? 'استبدال الملف الآن' : 'رفع الإصدار'}
+                {uploading ? 'Uploading & verifying…' : replaceTarget ? 'Replace file now' : 'Upload version'}
               </button>
             </div>
           </div>
@@ -594,29 +595,29 @@ export function AppVersionsPanel({
           <div>
             <h3>
               <Icon name="clock" size={18} />
-              آخر عمليات الرفع لهذا التطبيق
+              Recent uploads for this app
             </h3>
-            <p>سجل جلسات الرفع والتحقق الأخيرة</p>
+            <p>Log of recent upload and verification sessions</p>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={uploads.reload}>
             <Icon name="refresh" size={15} />
-            تحديث
+            Refresh
           </button>
         </div>
         <div className="panel-body flush">
           {uploads.loading && !uploads.data ? (
-            <div className="table-empty">جارٍ تحميل سجل الرفع…</div>
+            <div className="table-empty">Loading upload log…</div>
           ) : recentUploads.length === 0 ? (
-            <div className="table-empty">لا توجد عمليات رفع مسجّلة لهذا التطبيق بعد.</div>
+            <div className="table-empty">No uploads recorded for this app yet.</div>
           ) : (
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>الملف</th>
-                    <th>الحجم</th>
-                    <th>الحالة</th>
-                    <th>التاريخ</th>
+                    <th>File</th>
+                    <th>Size</th>
+                    <th>Status</th>
+                    <th>Date</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -650,12 +651,12 @@ export function AppVersionsPanel({
             if (event.target === event.currentTarget && !editBusy) setEdit(null);
           }}
         >
-          <div className="modal" role="dialog" aria-modal="true" aria-label={`تعديل الإصدار ${edit.version}`}>
-            <h3>تعديل بيانات الإصدار {edit.version}</h3>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={`Edit version ${edit.version}`}>
+            <h3>Edit version {edit.version} details</h3>
             <form className="stack" onSubmit={saveEdit} noValidate style={{ marginTop: 12 }}>
               <div className="field">
                 <label className="field-label" htmlFor="edit-minos">
-                  الحد الأدنى لنظام iOS <span className="optional">اختياري</span>
+                  Minimum iOS <span className="optional">Optional</span>
                 </label>
                 <input
                   id="edit-minos"
@@ -668,14 +669,14 @@ export function AppVersionsPanel({
                 />
               </div>
               <div className="field">
-                <label className="field-label" htmlFor="edit-changelog">سجل التغييرات</label>
+                <label className="field-label" htmlFor="edit-changelog">Changelog</label>
                 <textarea
                   id="edit-changelog"
                   className="textarea"
                   rows={5}
                   value={edit.changelog}
                   onChange={(event) => setEdit({ ...edit, changelog: event.target.value })}
-                  placeholder="ما الجديد في هذا الإصدار؟"
+                  placeholder="What's new in this version?"
                   maxLength={6000}
                   disabled={editBusy}
                 />
@@ -683,10 +684,10 @@ export function AppVersionsPanel({
               <div className="modal-actions">
                 <button type="submit" className="btn btn-primary" disabled={editBusy}>
                   {editBusy ? <Spinner size="sm" /> : <Icon name="check" size={17} />}
-                  {editBusy ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}
+                  {editBusy ? 'Saving…' : 'Save changes'}
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={() => setEdit(null)} disabled={editBusy}>
-                  إلغاء
+                  Cancel
                 </button>
               </div>
             </form>
@@ -696,19 +697,19 @@ export function AppVersionsPanel({
 
       <ConfirmModal
         open={deleting !== null}
-        title="حذف الإصدار نهائيًا؟"
+        title="Delete version permanently?"
         message={
           deleting ? (
             <>
-              سيُحذف الإصدار <strong className="ltr">{deleting.version}</strong>
-              {deleting.build ? <> (بناء <span className="ltr">{deleting.build}</span>)</> : null} وملف IPA المرتبط به من
-              التخزين نهائيًا، ولن تعمل روابط التنزيل القديمة له. سجلّات التنزيل السابقة تبقى في الإحصائيات.
+              Version <strong className="ltr">{deleting.version}</strong>
+              {deleting.build ? <> (Build <span className="ltr">{deleting.build}</span>)</> : null} and its IPA file will be permanently
+              deleted from storage, and old download links for it will stop working. Past download records remain in analytics.
             </>
           ) : (
             ''
           )
         }
-        confirmLabel="حذف الإصدار"
+        confirmLabel="Delete version"
         danger
         busy={deleteBusy}
         onCancel={() => {

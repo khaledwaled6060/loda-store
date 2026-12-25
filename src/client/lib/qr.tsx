@@ -10,7 +10,7 @@ export interface QrMatrix {
 /** يبني مسار SVG لرمز QR مع هامش أبيض ثابت (وحدات) ليبقى قابلًا للمسح. */
 export function buildQrMatrix(text: string, quietZone = 4, errorCorrection: 'L' | 'M' | 'Q' | 'H' = 'M'): QrMatrix {
   const value = String(text ?? '');
-  if (!value) throw new Error('لا يمكن توليد رمز QR لنص فارغ.');
+  if (!value) throw new Error('Cannot generate a QR code for empty text.');
   const qr = qrcode(0, errorCorrection);
   qr.addData(value);
   qr.make();

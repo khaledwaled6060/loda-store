@@ -23,10 +23,10 @@ const TOOLS: ToolFeed[] = [
     nameEn: 'AltStore Classic',
     icon: 'shieldCheck',
     feedKind: 'altstore',
-    description: 'أضف مصدر لودا إلى AltStore لتصفح التطبيقات المنشورة وتثبيتها على جهازك.',
+    description: 'Add the Loda Store source to AltStore to browse published apps and install them on your device.',
     scheme: (url) => `altstore://source?url=${encodeURIComponent(url)}`,
-    schemeLabel: 'إضافة إلى AltStore',
-    note: 'افتح الرابط على جهاز iPhone أو iPad مثبّت عليه AltStore. تأكد من إعداد AltServer على الكمبيوتر.',
+    schemeLabel: 'Add to AltStore',
+    note: 'Open the link on an iPhone or iPad with AltStore installed. Make sure AltServer is set up on your computer.',
   },
   {
     id: 'sidestore',
@@ -34,10 +34,10 @@ const TOOLS: ToolFeed[] = [
     nameEn: 'SideStore',
     icon: 'smartphone',
     feedKind: 'altstore',
-    description: 'SideStore متوافق مع مغذى AltStore نفسه؛ استخدم الرابط ذاته لإضافة المصدر.',
+    description: 'SideStore uses the same AltStore feed; use the same link to add the source.',
     scheme: (url) => `sidestore://source?url=${encodeURIComponent(url)}`,
-    schemeLabel: 'إضافة إلى SideStore',
-    note: 'يفضّل فتح الرابط من داخل Safari على الجهاز المثبّت عليه SideStore.',
+    schemeLabel: 'Add to SideStore',
+    note: 'Open the link in Safari on the device with SideStore installed.',
   },
   {
     id: 'feather',
@@ -45,10 +45,10 @@ const TOOLS: ToolFeed[] = [
     nameEn: 'Feather',
     icon: 'sparkles',
     feedKind: 'feather',
-    description: 'مغذى Feather المتوافق مع ESign يعرض تطبيقات لودا وإصداراتها داخل Feather.',
+    description: 'The Feather/ESign-compatible feed shows Loda apps and their versions inside Feather.',
     scheme: (url) => `feather://source/${url}`,
-    schemeLabel: 'إضافة إلى Feather',
-    note: 'يمكنك أيضًا نسخ الرابط وإضافته من تبويب المصادر داخل التطبيق، أو مسح رمز QR.',
+    schemeLabel: 'Add to Feather',
+    note: 'You can also copy the link and add it from the Sources tab in the app, or scan the QR code.',
   },
   {
     id: 'esign',
@@ -56,33 +56,33 @@ const TOOLS: ToolFeed[] = [
     nameEn: 'ESign',
     icon: 'package',
     feedKind: 'feather',
-    description: 'استخدم مغذى Feather/ESign نفسه داخل ESign لإضافة متجر لودا.',
-    note: 'لا يوجد مخطط روابط موثّق لـ ESign، لذا انسخ الرابط أو امسح رمز QR وأضفه من قائمة المصادر في التطبيق يدويًا.',
+    description: 'Use the same Feather/ESign feed inside ESign to add Loda Store.',
+    note: 'ESign has no documented URL scheme, so copy the link or scan the QR code and add it manually from the Sources menu in the app.',
   },
 ];
 
 const STEPS = [
   {
-    title: 'اختر أداتك',
-    text: 'AltStore وSideStore وFeather وESign كلها تدعم المصادر بصيغة JSON القياسية.',
+    title: 'Choose your tool',
+    text: 'AltStore, SideStore, Feather, and ESign all support standard JSON sources.',
   },
   {
-    title: 'أضف رابط المصدر',
-    text: 'اضغط زر الإضافة السريعة، أو انسخ الرابط، أو امسح رمز QR من داخل الأداة.',
+    title: 'Add the source URL',
+    text: 'Tap the quick-add button, copy the link, or scan the QR code from within the tool.',
   },
   {
-    title: 'استعرض تطبيقات لودا',
-    text: 'ستظهر التطبيقات المنشورة فقط، مع أحدث إصدار ومعلومات التوافق والحجم.',
+    title: 'Browse Loda apps',
+    text: 'Only published apps appear, with their latest version, compatibility info, and size.',
   },
   {
-    title: 'ثبّت التطبيق',
-    text: 'اختر التطبيق من داخل الأداة ثم ابدأ التثبيت. تتم عملية التوقيع محليًا وفق إعدادات أداتك.',
+    title: 'Install the app',
+    text: 'Select the app in your tool and start installing. Signing happens locally according to your tool settings.',
   },
 ];
 
 export function FeedsPage() {
   const { meta, loading, error, refresh } = useMeta();
-  useTitle(`المغذيات | ${meta?.siteName ?? 'متجر لودا'}`);
+  useTitle(`Feeds | ${meta?.siteName ?? 'Loda Store'}`);
 
   const feeds = meta?.feeds;
   const feedUrl = (kind: ToolFeed['feedKind']) => (feeds ? feeds[kind] : '');
@@ -92,26 +92,26 @@ export function FeedsPage() {
   return (
     <div className="container">
       <div className="page-head">
-        <span className="eyebrow">مصادر جاهزة للتثبيت الجانبي</span>
-        <h1>مغذيات متجر لودا</h1>
+        <span className="eyebrow">Sources ready for sideloading</span>
+        <h1>Loda Store Feeds</h1>
         <p>
-          تُولَّد مغذيات AltStore وSideStore وFeather وESign مباشرةً من كتالوج لودا المنشور، وتتحدّث تلقائيًا مع كل إصدار
-          جديد تضيفه الإدارة. اختر أداتك وأضف المصدر بضغطة واحدة.
+          AltStore, SideStore, Feather, and ESign feeds are generated directly from the published Loda catalog and update automatically whenever new releases are added.
+          Choose your tool and add the source in one tap.
         </p>
       </div>
 
       {loading && !meta ? (
-        <LoadingBlock label="جارٍ تحميل المغذيات…" />
+        <LoadingBlock label="Loading feeds…" />
       ) : error && !meta ? (
         <div className="empty" role="alert">
           <span className="empty-icon">
             <Icon name="alertTriangle" size={28} />
           </span>
-          <h3>تعذّر تحميل المغذيات</h3>
+          <h3>Failed to load feeds</h3>
           <p>{error}</p>
           <button type="button" className="btn btn-ghost" onClick={refresh}>
             <Icon name="refresh" size={16} />
-            إعادة المحاولة
+            Retry
           </button>
         </div>
       ) : (
@@ -119,9 +119,8 @@ export function FeedsPage() {
           <div className="notice-box" style={{ marginTop: 20 }}>
             <Icon name="shieldCheck" size={18} />
             <div>
-              <strong>مصادر موثوقة ومتجددة:</strong> كل الروابط أدناه HTTPS وتُبنى من نطاق المتجر الحالي
-              {meta?.publicUrl ? <span className="mono"> ({meta.publicUrl})</span> : null}. لا تحتاج إلى أي مفاتيح API
-              أو إعدادات إضافية على جهازك.
+              <strong>Trusted, up-to-date sources:</strong> All links below use HTTPS and are built from the current store domain
+              {meta?.publicUrl ? <span className="mono"> ({meta.publicUrl})</span> : null}. No API keys or extra setup are needed on your device.
             </div>
           </div>
 
@@ -146,7 +145,7 @@ export function FeedsPage() {
                     <div className="feed-main">
                       <div className="url-box">
                         <code title={url}>{url || '—'}</code>
-                        {url ? <CopyButton value={url} className="btn btn-soft btn-sm" label="نسخ الرابط" /> : null}
+                        {url ? <CopyButton value={url} className="btn btn-soft btn-sm" label="Copy link" /> : null}
                       </div>
                       <div className="feed-actions">
                         {scheme ? (
@@ -163,15 +162,15 @@ export function FeedsPage() {
                             className="btn btn-ghost btn-sm"
                           >
                             <Icon name="external" size={15} />
-                            عرض JSON
+                            View JSON
                           </a>
                         ) : null}
                       </div>
                     </div>
                     {url ? (
                       <figure className="qr-box" style={{ margin: 0 }}>
-                        <QrSvg value={url} label={`رمز QR لرابط ${tool.name}`} />
-                        <figcaption>امسح الرمز لإضافة المصدر</figcaption>
+                        <QrSvg value={url} label={`QR code for ${tool.name} link`} />
+                        <figcaption>Scan to add the source</figcaption>
                       </figure>
                     ) : null}
                   </div>
@@ -184,30 +183,29 @@ export function FeedsPage() {
           <section className="card card-pad" style={{ marginTop: 20 }}>
             <div className="row-between" style={{ marginBottom: 8 }}>
               <div>
-                <span className="eyebrow">للمطوّرين والأدوات</span>
-                <h2 style={{ fontSize: '1.2rem', marginTop: 2 }}>الكتالوج الموحّد (Master JSON)</h2>
+                <span className="eyebrow">For developers & tools</span>
+                <h2 style={{ fontSize: '1.2rem', marginTop: 2 }}>Unified Catalog (Master JSON)</h2>
               </div>
               <div className="row">
                 {feeds?.master ? (
                   <>
-                    <CopyButton value={feeds.master} className="btn btn-soft btn-sm" label="نسخ رابط الكتالوج" />
+                    <CopyButton value={feeds.master} className="btn btn-soft btn-sm" label="Copy catalog link" />
                     <a href={feeds.master} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
                       <Icon name="external" size={15} />
-                      فتح الملف
+                      Open file
                     </a>
                   </>
                 ) : null}
               </div>
             </div>
             <p className="feed-desc" style={{ marginTop: 4 }}>
-              ملف JSON واحد يجمع بيانات المتجر والتطبيقات والإصدارات وروابط التنزيل ومعلومات التراخيص، لاستخدامه في
-              التكاملات المخصّصة أو التدقيق. الروابط المباشرة لملفات IPA تعمل عبر مسارات تنزيل المتجر وتُحتسب ضمن
-              إحصاءات التنزيل.
+              A single JSON file containing store metadata, apps, versions, download links, and license information, for custom integrations or auditing.
+              Direct IPA download links go through the store download paths and count toward download stats.
             </p>
             {feeds?.master ? (
               <div className="url-box" style={{ marginTop: 12 }}>
                 <code title={feeds.master}>{feeds.master}</code>
-                <CopyButton value={feeds.master} className="btn btn-soft btn-sm" label="نسخ" />
+                <CopyButton value={feeds.master} className="btn btn-soft btn-sm" label="Copy" />
               </div>
             ) : null}
           </section>
@@ -215,7 +213,7 @@ export function FeedsPage() {
           <section className="card card-pad" style={{ marginTop: 20 }}>
             <div className="editor-section-title">
               <Icon name="list" size={18} />
-              كيف تضيف المتجر إلى أداتك؟
+              How do you add the store to your tool?
             </div>
             <div className="steps">
               {STEPS.map((step) => (
@@ -232,11 +230,11 @@ export function FeedsPage() {
           <div className="notice-box" style={{ marginTop: 20, marginBottom: 12 }}>
             <Icon name="info" size={18} />
             <div>
-              <strong>ملاحظة مهمة:</strong> متجر لودا يوزّع فقط التطبيقات المصرّح بها، ولا يوفّر شهادات توقيع ولا يتجاوز
-              قيود Apple. عملية التثبيت الجانبي مسؤوليتك وعلى جهازك، وقد تتطلب إعادة التوقيع كل 7 أيام حسب أداتك.
+              <strong>Important:</strong> Loda Store only distributes authorized apps and does not provide signing certificates or bypass Apple restrictions.
+              Sideloading is your responsibility and takes place on your device; you may need to re-sign every 7 days depending on your tool.
               {meta?.compatibilityNotice ? ` ${meta.compatibilityNotice}` : ''}{' '}
               <Link to="/legal" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
-                اطّلع على السياسة الكاملة
+                Read the full policy
               </Link>
             </div>
           </div>

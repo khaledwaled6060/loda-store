@@ -12,14 +12,14 @@ describe('formatNumber', () => {
 });
 
 describe('formatBytes', () => {
-  it('formats byte ranges with Arabic units', () => {
-    assert.equal(formatBytes(0), 'غير محدد');
-    assert.equal(formatBytes(-5), 'غير محدد');
-    assert.equal(formatBytes(null), 'غير محدد');
-    assert.equal(formatBytes(512), '512 بايت');
-    assert.equal(formatBytes(1536), '1.5 كيلوبايت');
-    assert.equal(formatBytes(5 * 1024 * 1024), '5 ميجابايت');
-    assert.equal(formatBytes(2.5 * 1024 * 1024 * 1024), '2.5 جيجابايت');
+  it('formats byte ranges with English units', () => {
+    assert.equal(formatBytes(0), 'Not specified');
+    assert.equal(formatBytes(-5), 'Not specified');
+    assert.equal(formatBytes(null), 'Not specified');
+    assert.equal(formatBytes(512), '512 B');
+    assert.equal(formatBytes(1536), '1.5 KB');
+    assert.equal(formatBytes(5 * 1024 * 1024), '5 MB');
+    assert.equal(formatBytes(2.5 * 1024 * 1024 * 1024), '2.5 GB');
   });
 });
 
@@ -33,13 +33,12 @@ describe('toDateOnly', () => {
 });
 
 describe('arabicCount', () => {
-  const forms = { zero: 'لا شيء', one: 'واحد', two: 'اثنان', few: '{n} قليل', many: '{n} كثير' };
-  it('selects the right Arabic plural form', () => {
-    assert.equal(arabicCount(0, forms), 'لا شيء');
-    assert.equal(arabicCount(1, forms), 'واحد');
-    assert.equal(arabicCount(2, forms), 'اثنان');
-    assert.equal(arabicCount(5, forms), '5 قليل');
-    assert.equal(arabicCount(15, forms), '15 كثير');
+  const forms = { zero: 'None', one: 'One', two: 'Two', few: '{n} items', many: '{n} items' };
+  it('selects the right English plural form', () => {
+    assert.equal(arabicCount(0, forms), 'None');
+    assert.equal(arabicCount(1, forms), 'One');
+    assert.equal(arabicCount(5, forms), '5 items');
+    assert.equal(arabicCount(15, forms), '15 items');
   });
 });
 

@@ -7,14 +7,15 @@ import { Icon } from '../components/Icons';
 import { EmptyState, ErrorBlock, Pagination } from '../components/ui';
 import { useFavorites } from '../lib/favorites';
 import type { PublicAppSummary } from '../../shared/types';
+import { categoryLabel } from '../../shared/categories';
 import { useAsync, useMeta, useTitle } from '../state';
 
 const SORT_OPTIONS = [
-  { value: 'featured', label: 'المميّز أولًا' },
-  { value: 'newest', label: 'الأحدث إضافة' },
-  { value: 'downloads', label: 'الأكثر تنزيلًا' },
-  { value: 'name', label: 'الاسم (أ–ي)' },
-  { value: 'versions', label: 'الأكثر إصدارات' },
+  { value: 'featured', label: 'Featured first' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'downloads', label: 'Most downloaded' },
+  { value: 'name', label: 'Name (A–Z)' },
+  { value: 'versions', label: 'Most versions' },
 ];
 
 const PAGE_SIZE = 12;
@@ -32,7 +33,7 @@ export function AppsPage() {
   const [localQuery, setLocalQuery] = useState(q);
   const [suggestions, setSuggestions] = useState<PublicAppSummary[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
-  useTitle(`${favoritesOnly ? 'المفضلة' : 'التطبيقات'} | ${meta?.siteName ?? 'متجر لودا'}`);
+  useTitle(`${favoritesOnly ? 'Favorites' : 'Apps'} | ${meta?.siteName ?? 'Loda Store'}`);
 
   useEffect(() => {
     setLocalQuery(q);
@@ -126,10 +127,10 @@ export function AppsPage() {
   return (
     <div className="container">
       <div className="page-head">
-        <span className="eyebrow">كتالوج لودا</span>
-        <h1>{favoritesOnly ? 'التطبيقات المفضلة' : 'التطبيقات'}</h1>
+        <span className="eyebrow">Loda catalog</span>
+        <h1>{favoritesOnly ? 'Favorites' : 'Apps'}</h1>
         <p>
-          استعرض تطبيقات iOS المصرّح بها، وابحث بالاسم أو المطوّر أو معرّف الحزمة. كل إصدار يمرّ بتحقق تقني قبل النشر.
+          Browse authorized iOS apps by name, developer, or bundle ID. Every release passes technical validation before publication.
         </p>
       </div>
 
@@ -150,14 +151,14 @@ export function AppsPage() {
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') setSuggestOpen(false);
                 }}
-                placeholder="ابحث عن تطبيق، مطوّر، أو معرّف حزمة…"
-                aria-label="البحث في التطبيقات"
+                placeholder="Search for an app, developer, or bundle ID…"
+                aria-label="Search apps"
                 aria-autocomplete="list"
                 aria-expanded={showSuggestions}
               />
             </div>
             {showSuggestions ? (
-              <div className="search-suggest-list" role="listbox" aria-label="اقتراحات البحث">
+              <div className="search-suggest-list" role="listbox" aria-label="Search suggestions">
                 {suggestions.map((app) => (
                   <button
                     key={app.id}
@@ -174,7 +175,7 @@ export function AppsPage() {
                     <AppIcon name={app.name} iconUrl={app.iconUrl} tintColor={app.tintColor} size={32} />
                     <span>
                       <strong>{app.name}</strong>
-                      <small>{app.developerName} · الإصدار {app.version}</small>
+                      <small>{app.developerName} · Version {app.version}</small>
                     </span>
                   </button>
                 ))}
@@ -188,13 +189,13 @@ export function AppsPage() {
                   }}
                 >
                   <Icon name="search" size={15} />
-                  عرض كل النتائج لـ «{localQuery.trim()}»
+                  View all results for "{localQuery.trim()}"
                 </button>
               </div>
             ) : null}
           </div>
           <label className="sr-only" htmlFor="apps-sort">
-            ترتيب النتائج
+            Sort results
           </label>
           <select
             id="apps-sort"
@@ -210,7 +211,7 @@ export function AppsPage() {
           </select>
         </div>
 
-        <div className="chip-row" role="group" aria-label="تصفية حسب التصنيف">
+        <div className="chip-row" role="group" aria-label="Filter by category">
           <button
             type="button"
             className="chip"
@@ -221,7 +222,7 @@ export function AppsPage() {
             }}
           >
             <Icon name="grid" size={15} />
-            الكل
+            All
           </button>
           <button
             type="button"
@@ -230,7 +231,7 @@ export function AppsPage() {
             onClick={() => updateParam('favorites', favoritesOnly ? '' : '1')}
           >
             <Icon name="heart" size={15} />
-            المفضلة
+            Favorites
             <span className="badge badge-muted" style={{ padding: '1px 7px', fontSize: '0.7rem' }}>
               {favoriteIds.length}
             </span>
@@ -243,7 +244,7 @@ export function AppsPage() {
               aria-pressed={category === item.slug}
               onClick={() => updateParam('category', item.slug)}
             >
-              {item.nameAr}
+              {categoryLabel(item.nameAr, item.nameEn)}
               <span className="badge badge-muted" style={{ padding: '1px 7px', fontSize: '0.7rem' }}>
                 {item.count}
               </span>
@@ -256,23 +257,23 @@ export function AppsPage() {
         {result.loading && !data ? (
           <span className="row gap-sm">
             <span className="spinner" style={{ width: 15, height: 15 }} />
-            جارٍ البحث…
+            Searching…
           </span>
         ) : data ? (
           <>
             <Icon name="layers" size={15} />
             <span>
               {data.total === 0
-                ? 'لا توجد نتائج مطابقة'
-                : `عرض ${data.items.length} من ${data.total} تطبيق`}
-              {q ? ` لنتيجة البحث «${q}»` : ''}
-              {activeCategory ? ` في تصنيف ${activeCategory.nameAr}` : ''}
-              {favoritesOnly ? ' في المفضلة' : ''}
+                ? 'No matching results'
+                : `Showing ${data.items.length} of ${data.total} apps`}
+              {q ? ` for "${q}"` : ''}
+              {activeCategory ? ` in ${categoryLabel(activeCategory.nameAr, activeCategory.nameEn)}` : ''}
+              {favoritesOnly ? ' in Favorites' : ''}
             </span>
             {hasFilters ? (
               <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters} style={{ marginInlineStart: 6 }}>
                 <Icon name="x" size={14} />
-                مسح الفلاتر
+                Clear filters
               </button>
             ) : null}
           </>
@@ -312,24 +313,24 @@ export function AppsPage() {
         ) : favoritesOnly ? (
           <EmptyState
             icon="heart"
-            title="المفضلة فارغة"
-            description="اضغط على أيقونة القلب في أي تطبيق لإضافته إلى قائمتك المفضلة على هذا الجهاز."
-            action={<Link to="/apps" className="btn btn-primary">تصفّح التطبيقات</Link>}
+            title="Favorites are empty"
+            description="Click the heart icon on any app to add it to your favorites on this device."
+            action={<Link to="/apps" className="btn btn-primary">Browse Apps</Link>}
           />
         ) : data && data.total === 0 && !hasFilters && !q && !category ? (
           <EmptyState
             icon="package"
-            title="لا توجد تطبيقات منشورة بعد"
-            description="المتجر جاهز، لكن الكتالوج فارغ حاليًا. لا نعرض تطبيقات وهمية أو نسخًا غير مصرّح بها — يُنشر فقط ما يملك ترخيصًا أو إذنًا صريحًا."
+            title="No apps published yet"
+            description="The store is ready, but the catalog is currently empty. We do not list fake apps or unauthorized copies — only apps with a license or explicit permission are published."
             action={
               <div className="row" style={{ justifyContent: 'center' }}>
                 <Link to="/feeds" className="btn btn-primary">
                   <Icon name="rss" size={17} />
-                  جهّز أداتك عبر المغذيات
+                  Set up your tool via feeds
                 </Link>
                 <Link to="/legal" className="btn btn-ghost">
                   <Icon name="fileText" size={17} />
-                  سياسة المحتوى
+                  Policy & Content
                 </Link>
               </div>
             }
@@ -337,12 +338,12 @@ export function AppsPage() {
         ) : (
           <EmptyState
             icon="search"
-            title="لا توجد نتائج مطابقة"
-            description="جرّب كلمات بحث مختلفة أو أزل الفلاتر. نبحث بالاسم العربي والإنجليزي، اسم المطوّر، وصف التطبيق، ومعرّف الحزمة."
+            title="No matching results"
+            description="Try different search terms or remove filters. We search by English and Arabic name, developer name, app description, and bundle ID."
             action={
               <button type="button" className="btn btn-primary" onClick={resetFilters}>
                 <Icon name="x" size={16} />
-                مسح الفلاتر
+                Clear filters
               </button>
             }
           />

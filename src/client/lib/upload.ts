@@ -21,7 +21,7 @@ const HASH_CHUNK = 8 * 1024 * 1024;
 const MAX_ATTEMPTS = 3;
 
 function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new DOMException('تم إلغاء الرفع.', 'AbortError');
+  if (signal?.aborted) throw new DOMException('Upload canceled.', 'AbortError');
 }
 
 function sleep(ms: number): Promise<void> {
@@ -57,21 +57,21 @@ export async function uploadIpa(
 ): Promise<UploadCompleteResponse> {
   const { signal, onProgress } = options;
   if (!/\.ipa$/i.test(file.name)) {
-    throw new ApiError('اختر ملفًا بامتداد .ipa.', 400, 'invalid_file');
+    throw new ApiError('Select a file with a .ipa extension.', 400, 'invalid_file');
   }
   if (file.size <= 0) {
-    throw new ApiError('الملف المختار فارغ.', 400, 'empty_file');
+    throw new ApiError('The selected file is empty.', 400, 'empty_file');
   }
 
-  onProgress?.({ phase: 'hashing', percent: 0, message: 'حساب بصمة SHA-256 للملف…' });
+  onProgress?.({ phase: 'hashing', percent: 0, message: 'Computing SHA-256 hash…' });
   const digest = await hashFileSha256(
     file,
-    (percent) => onProgress?.({ phase: 'hashing', percent, message: 'حساب بصمة SHA-256 للملف…' }),
+    (percent) => onProgress?.({ phase: 'hashing', percent, message: 'Computing SHA-256 hash…' }),
     signal,
   );
   throwIfAborted(signal);
 
-  onProgress?.({ phase: 'starting', percent: 0, message: 'فتح جلسة رفع جديدة على الخادم…' });
+  onProgress?.({ phase: 'starting', percent: 0, message: 'Starting a new upload session…' });
   const session = await api.createUpload({
     ...input,
     fileName: file.name,
@@ -88,7 +88,7 @@ export async function uploadIpa(
       const expectedBytes = end - start;
       const chunk = await file.slice(start, end).arrayBuffer();
       if (chunk.byteLength !== expectedBytes) {
-        throw new ApiError('تغيّر الملف أثناء الرفع. أعد اختيار الملف وحاول مجددًا.', 400, 'file_changed');
+        throw new ApiError('The file changed during upload. Select the file again and retry.', 400, 'file_changed');
       }
 
       let lastError: unknown = null;
@@ -107,7 +107,7 @@ export async function uploadIpa(
       }
       if (lastError) {
         if (lastError instanceof ApiError) throw lastError;
-        throw new ApiError('انقطع الاتصال أثناء رفع الجزء. حاول مرة أخرى.', 0, 'network_error');
+        throw new ApiError('Connection lost while uploading a part. Try again.', 0, 'network_error');
       }
 
       uploadedBytes = end;
@@ -115,14 +115,14 @@ export async function uploadIpa(
       onProgress?.({
         phase: 'uploading',
         percent,
-        message: `جارٍ رفع الجزء ${partNumber} من ${session.partsCount}…`,
+        message: `Uploading part ${partNumber} of ${session.partsCount}…`,
       });
     }
 
     onProgress?.({
       phase: 'finalizing',
       percent: 100,
-      message: 'التحقق من بنية ملف IPA وحفظ الإصدار…',
+      message: 'Validating IPA structure and saving the version…',
     });
     return await api.completeUpload(session.id);
   } catch (error) {

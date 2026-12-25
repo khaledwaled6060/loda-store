@@ -7,7 +7,7 @@ import { formatBytes, formatDateTime, formatNumber } from '../../shared/format';
 import { useAsync, useTitle, useToast } from '../state';
 
 export function AdminBackupsPage() {
-  useTitle('النسخ الاحتياطي | لوحة إدارة لودا');
+  useTitle('Backups | Loda Store Admin');
   const toast = useToast();
   const result = useAsync(() => api.backups(), []);
   const [creating, setCreating] = useState(false);
@@ -21,7 +21,7 @@ export function AdminBackupsPage() {
     try {
       const response = await api.createBackup();
       result.setData((current) => ({ items: [response.backup, ...(current?.items ?? [])] }));
-      toast.success(`أُنشئت نسخة احتياطية (${formatBytes(response.backup.size)}).`);
+      toast.success(`Backup created (${formatBytes(response.backup.size)}).`);
     } catch (err) {
       toast.error(err);
     } finally {
@@ -37,7 +37,7 @@ export function AdminBackupsPage() {
       result.setData((current) =>
         current ? { items: current.items.filter((item) => item.filename !== deleting.filename) } : current,
       );
-      toast.success('حُذفت النسخة الاحتياطية من التخزين.');
+      toast.success('Backup deleted from storage.');
       setDeleting(null);
     } catch (err) {
       toast.error(err);
@@ -50,20 +50,20 @@ export function AdminBackupsPage() {
     <>
       <div className="admin-page-head">
         <div>
-          <h2>النسخ الاحتياطي</h2>
+          <h2>Backups</h2>
           <p>
-            لقطات JSON كاملة من قاعدة بيانات D1 (التطبيقات، الإصدارات، الإعدادات، التصنيفات، السجل) تُخزَّن في حاوية R2
-            تحت المسار <span className="mono ltr">backups/</span>. تُحفظ آخر 30 نسخة كحد أقصى.
+            Complete JSON snapshots of the D1 database (apps, versions, settings, categories, log) stored in the R2 bucket
+            under <span className="mono ltr">backups/</span>. The latest 30 backups are kept.
           </p>
         </div>
         <div className="row">
           <button type="button" className="btn btn-ghost btn-sm" onClick={result.reload} disabled={creating}>
             <Icon name="refresh" size={15} />
-            تحديث
+            Refresh
           </button>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => void createBackup()} disabled={creating}>
             {creating ? <Spinner size="sm" /> : <Icon name="archive" size={16} />}
-            {creating ? 'جارٍ إنشاء النسخة…' : 'إنشاء نسخة احتياطية الآن'}
+            {creating ? 'Creating backup…' : 'Create backup now'}
           </button>
         </div>
       </div>
@@ -71,9 +71,9 @@ export function AdminBackupsPage() {
       <div className="notice-box" style={{ marginBottom: 20 }}>
         <Icon name="info" size={18} />
         <div>
-          <strong>تنبيه:</strong> النسخة الاحتياطية تحتوي بيانات الإدارة والإعدادات وسجل التدقيق بصيغة JSON غير مشفّرة داخل
-          تخزين R2 الخاص. نزّلها فقط إلى جهاز موثوق واحفظها في مكان آمن، ولا تشاركها علنًا. استعادة النسخة تتم عبر D1 أو
-          أدوات Cloudflare يدويًا.
+          <strong>Note:</strong> Backups contain admin data, settings, and the audit log as unencrypted JSON in your R2
+          storage. Download only to a trusted device and store it securely; do not share publicly. Restore via D1 or
+          Cloudflare tools manually.
         </div>
       </div>
 
@@ -82,15 +82,15 @@ export function AdminBackupsPage() {
           <div>
             <h3>
               <Icon name="archive" size={18} />
-              النسخ المحفوظة
+              Saved backups
             </h3>
-            <p>مرتبة من الأحدث إلى الأقدم</p>
+            <p>Newest first</p>
           </div>
-          <span className="badge badge-muted">{formatNumber(backups.length)} / 30 نسخة</span>
+          <span className="badge badge-muted">{formatNumber(backups.length)} / 30 backups</span>
         </div>
         <div className="panel-body flush">
           {result.loading && !result.data ? (
-            <LoadingBlock label="جارٍ تحميل النسخ الاحتياطية…" />
+            <LoadingBlock label="Loading backups…" />
           ) : result.error && !result.data ? (
             <div style={{ padding: 20 }}>
               <ErrorBlock message={result.error} onRetry={result.reload} />
@@ -99,12 +99,12 @@ export function AdminBackupsPage() {
             <div style={{ padding: 20 }}>
               <EmptyState
                 icon="archive"
-                title="لا توجد نسخ احتياطية بعد"
-                description="أنشئ أول نسخة احتياطية الآن لتوثيق حالة الكتالوج والإعدادات. يُنصح بإنشاء نسخة قبل أي تغيير كبير وبعد نشر تطبيق جديد."
+                title="No backups yet"
+                description="Create your first backup now to capture the catalog and settings. We recommend backing up before major changes and after publishing a new app."
                 action={
                   <button type="button" className="btn btn-primary" onClick={() => void createBackup()} disabled={creating}>
                     {creating ? <Spinner size="sm" /> : <Icon name="archive" size={17} />}
-                    إنشاء نسخة احتياطية
+                    Create backup
                   </button>
                 }
               />
@@ -114,10 +114,10 @@ export function AdminBackupsPage() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>الملف</th>
-                    <th>الحجم</th>
-                    <th>تاريخ الإنشاء (UTC)</th>
-                    <th>إجراءات</th>
+                    <th>File</th>
+                    <th>Size</th>
+                    <th>Created (UTC)</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -141,7 +141,7 @@ export function AdminBackupsPage() {
                             download={backup.filename}
                           >
                             <Icon name="download" size={15} />
-                            تنزيل
+                            Download
                           </a>
                           <button
                             type="button"
@@ -149,7 +149,7 @@ export function AdminBackupsPage() {
                             onClick={() => setDeleting(backup)}
                           >
                             <Icon name="trash" size={15} />
-                            حذف
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -168,16 +168,16 @@ export function AdminBackupsPage() {
             <div>
               <h3>
                 <Icon name="shieldCheck" size={18} />
-                ما تحتويه النسخة؟
+                What's included
               </h3>
             </div>
           </div>
           <div className="panel-body">
             <ul className="prose" style={{ paddingInlineStart: 18, margin: 0 }}>
-              <li>التصنيفات وإعدادات الموقع النصية.</li>
-              <li>بيانات التطبيقات وإصداراتها (بما فيها البصمات وأحجام الملفات ومسارات التخزين).</li>
-              <li>لقطات الشاشة ومراجع الأيقونات.</li>
-              <li>حسابات المشرفين (دون كلمات المرور) وسجل التدقيق.</li>
+              <li>Categories and site text settings.</li>
+              <li>App and version data (including hashes, file sizes, and storage paths).</li>
+              <li>Screenshots and icon references.</li>
+              <li>Admin accounts (without passwords) and the audit log.</li>
             </ul>
           </div>
         </section>
@@ -187,15 +187,15 @@ export function AdminBackupsPage() {
             <div>
               <h3>
                 <Icon name="cloud" size={18} />
-                استعادة النسخة
+                Restoring a backup
               </h3>
             </div>
           </div>
           <div className="panel-body">
             <p className="prose" style={{ margin: 0 }}>
-              ملفات IPA والأيقونات ولقطات الشاشة لا تُضمَّن داخل النسخة الاحتياطية JSON؛ فهي تبقى في حاوية R2. عند الحاجة
-              إلى استعادة كاملة، نزّل النسخة واحتفظ بنسخة من الحاوية عبر أدوات Cloudflare (rclone أو Wrangler) ثم استورد
-              البيانات إلى D1 وفق التوثيق في ملف README.
+              IPA files, icons, and screenshots are not included in the JSON backup; they remain in the R2 bucket. For a full
+              restore, download the backup and copy the bucket with Cloudflare tools (rclone or Wrangler), then import the
+              data into D1 as described in the README.
             </p>
           </div>
         </section>
@@ -203,17 +203,17 @@ export function AdminBackupsPage() {
 
       <ConfirmModal
         open={deleting !== null}
-        title="حذف النسخة الاحتياطية؟"
+        title="Delete backup?"
         message={
           deleting ? (
             <>
-              سيُحذف الملف <span className="mono ltr">{deleting.filename}</span> نهائيًا من التخزين ولا يمكن استرجاعه.
+              The file <span className="mono ltr">{deleting.filename}</span> will be permanently deleted from storage and cannot be recovered.
             </>
           ) : (
             ''
           )
         }
-        confirmLabel="حذف النسخة"
+        confirmLabel="Delete backup"
         danger
         busy={deleteBusy}
         onCancel={() => {

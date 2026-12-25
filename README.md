@@ -1,145 +1,93 @@
-# متجر لودا — Loda Store
+# Loda Store
 
-منصة عربية (RTL) لتوزيع تطبيقات iOS **المصرّح بها**، مبنية على Cloudflare Workers + D1 + R2، مع لوحة إدارة ومغذيات جاهزة لـ AltStore وSideStore وFeather وESign.
+An English-first platform for distributing **authorized iOS apps**, built on Cloudflare Workers + D1 + R2, with an admin dashboard and ready-made feeds for AltStore, SideStore, Feather, and ESign.
 
-> **السياسة القانونية:** لا يستضيف متجر لودا تطبيقات مقرصنة أو معدّلة أو غير مصرّح بتوزيعها. يُسمح برفع الملفات التي تملك حق توزيعها أو حصلت على إذن صاحب التطبيق فقط، مع توثيق المصدر والرخصة. يبقى الكتالوج فارغًا حتى توفير ملفات IPA قانونية.
+> **Legal policy:** Loda Store does not host pirated, cracked, or modified apps without permission. Only apps you are licensed to redistribute or have explicit developer authorization for may be uploaded. The catalog stays empty until legally distributable IPAs are supplied — no fake apps or placeholder links.
 
-## المزايا الرئيسية
+## Features
 
-- **اكتشاف متقدم:** بحث فوري بالعربية المُطبيّعة مع اقتراحات، تصنيفات، ترتيب (المميّز، الأحدث، الأكثر تنزيلًا، الاسم، الإصدارات)، مفضلة محلية، وتطبيقات ذات صلة.
-- **مدير تنزيلات حقيقي:** تقدّم بالبايتات، السرعة والوقت المتبقي، إيقاف مؤقت واستئناف عبر `Range`، إعادة محاولة تلقائية، تحقق SHA-256 من البصمة، وسجل تنزيلات محلي (IndexedDB) مع إدارة المساحة. لا يُدّعى أن الملف مُثبّت بعد تنزيله.
-  - **حدود التحقق من البصمة:** يُحسب SHA-256 في المتصفح فقط للملفات ≤ 128 ميجابايت (تُخزَّن مؤقتًا في الذاكرة ولا تُحفظ إلا بعد مطابقة البصمة مع D1). الملفات الأكبر من 128 ميجابايت تُفوَّض مباشرة إلى مدير تنزيلات المتصفح دون تحقق محلي من البصمة؛ يبقى التحقق الخادمي مطبّقًا عند رفع الملف.
-- **أقسام الواجهة:** تطبيقات مميّزة، رائجة/الأكثر تنزيلًا، حديثًا، تفاصيل الإصدارات ولقطات الشاشة، وضع داكن/فاتح، حالات تحميل وسkeleton وفراغ وخطأ.
-- **إدارة كاملة:** رفع IPA متعدد الأجزاء مع فحص ZIP وInfo.plist ومطابقة `bundleId`، إدارة التطبيقات والإصدارات والأيقونات والصور والتصنيفات والإعدادات، تحليلات، سجل تدقيق، نسخ احتياطية، وفحص صحة النظام.
-- **صلاحيات المشرفين:** أدوار `owner` و`editor` و`viewer` مع إدارة الحسابات وإنهاء الجلسات وحماية العمليات الحساسة.
+- **Discovery:** Arabic-normalized instant search with suggestions, category filters, sorting (featured, newest, most downloaded, name, versions), favorites, trending/popular sections, and related apps.
+- **Download manager:** real byte progress, speed/ETA, `Range` pause/resume, automatic retry, SHA-256 verification, and local download history (IndexedDB). Downloading never claims installation.
+  - **Verification boundary:** SHA-256 is computed in the browser only for files **≤ 128 MiB** (buffered temporarily, saved only after digest match). Larger files are handed off to the browser's native download manager without client-side verification; server-side validation still runs at upload time.
+- **PWA / iPhone:** English `manifest.webmanifest` (`dir: "ltr"`, standalone), 180×180 `apple-touch-icon`, 192/512 icons.
+- **Admin:** role-based access (`owner`, `editor`, `viewer`), user management, validated multipart IPA uploads (ZIP + `Info.plist` + `bundleId` + SHA-256), categories, settings, analytics, audit log, backups, system health.
+- **Feeds:** generated dynamically from D1 with short-lived isolate caching (60s) and invalidation on admin mutations.
 
-## الموقع المنشور
+## Live
 
-- الواجهة: <https://loda.loda-store.workers.dev>
-- لوحة الإدارة: <https://loda.loda-store.workers.dev/admin>
-- مغذّي AltStore / SideStore: <https://loda.loda-store.workers.dev/feeds/altstore.json>
-- مغذّي Feather / ESign: <https://loda.loda-store.workers.dev/feeds/feather-esign.json>
-- المغذّي الرئيسي: <https://loda.loda-store.workers.dev/feeds/master.json>
-- فحص الصحة: <https://loda.loda-store.workers.dev/api/health>
+- Store: https://loda.loda-store.workers.dev
+- Admin: `/admin` · My Apps: `/my-apps` · Downloads: `/downloads`
+- Feeds: `/feeds/altstore.json`, `/feeds/feather-esign.json`, `/feeds/master.json`
+- Health: `/api/health`
 
-## البنية التقنية
+## Architecture
 
-| الطبقة | التقنية |
+| Layer | Technology |
 | --- | --- |
-| الواجهة | React + Vite + TypeScript، CSS مخصّص، Cairo + IBM Plex Sans Arabic |
-| الخادم | Hono على Cloudflare Workers، مع `assets` ثابتة |
-| قاعدة البيانات | Cloudflare D1 (`loda-store`) |
-| التخزين | Cloudflare R2 (`loda-ipa`) لملفات IPA والأيقونات والصور والنسخ الاحتياطية |
-| التنزيل | مسار `/d/:slug/:version` مع دعم `Range` وتتبع تنزيلات `GET` فقط |
-| المغذيات | تُولَّد ديناميكيًا من D1 في كل طلب، دون بيانات وهمية |
-| الجدولة | Cron `0 3 * * *` لتنظيف الجلسات والرفوعات القديمة |
+| Client | React + Vite + TypeScript, custom CSS, English RTL-free LTR layout |
+| Worker | Hono on Cloudflare Workers with static assets |
+| Database | Cloudflare D1 (`loda-store`) |
+| Storage | Cloudflare R2 (`loda-ipa`) for IPAs, images, and JSON backups |
+| Downloads | `/d/:slug/:version` with `Range` support; `GET` counting excludes resume ranges (`is_resume` raw rows kept) |
+| Schedule | Cron `0 3 * * *` for cleanup |
 
-## التطوير المحلي
+## Local development
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # ضع SETUP_TOKEN طويلًا وعشوائيًا
+cp .dev.vars.example .dev.vars   # set a long random SETUP_TOKEN
 npm run db:migrate:local
-npm run dev:all                  # Wrangler على 8787 + Vite على 5173
+npm run dev:all                  # Wrangler on 8787 + Vite on 5173
 ```
 
-أو بشكل منفصل: `npm run dev:worker` و`npm run dev`.
-
-أوامر التحقق:
-
+Checks:
 ```bash
 npm run typecheck
-npm test          # 49 اختبارًا عبر node:test + tsx
+npm test          # 65 unit + route integration tests
 npm run build
 ```
 
-## النشر على Cloudflare
+## Deployment
 
-### الطريقة القياسية (Wrangler)
+Standard Wrangler (used by GitHub Actions on push to `main`):
 
 ```bash
-source ~/.config/loda/cloudflare.env   # متغيرات CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID
-export SETUP_TOKEN="<token-عشوائي-طويل>"
+source ~/.config/loda/cloudflare.env   # CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 npm run db:migrate:remote
 npm run deploy
 ```
 
-بعد أول نشر، افتح `/admin` وأنشئ حساب المشرف باستخدام `SETUP_TOKEN`، ثم احذف السر لتعطيل الإعداد الأولي:
+Fallback REST deploy when Wrangler is blocked: `npm run deploy:api`.
 
-```bash
-npx wrangler secret delete SETUP_TOKEN --name loda
-```
+GitHub Actions (`.github/workflows/deploy.yml`) runs typecheck, tests, client build, D1 migrations, and deploy when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets are present.
 
-### بديل REST API (`npm run deploy:api`)
+### Variables & secrets
 
-إن تعذّر Wrangler في بيئة مقيّدة، ينشر السكربت `scripts/deploy-api.mjs` الأصول والعامل والإعدادات وworkers.dev والـ Cron مباشرة عبر Cloudflare REST API:
-
-```bash
-source ~/.config/loda/cloudflare.env
-SETUP_TOKEN="<token>" npm run deploy:api
-```
-
-### GitHub Actions
-
-يوجد سير عمل في `.github/workflows/deploy.yml` يشغّل `typecheck` و`npm test` و`npm run build` عند كل دفع إلى `main`، ثم يطبّق ترحيلات D1 وينشر العامل إذا توفرت الأسرار التالية في إعدادات المستودع:
-
-- `CLOUDFLARE_API_TOKEN`
-- `CLOUDFLARE_ACCOUNT_ID`
-
-عند أول نشر على حساب جديد فقط، أضف سرًا مؤقتًا `SETUP_TOKEN` وأنشئ حساب المشرف عبر `/admin`، ثم احذفه من GitHub وCloudflare لتعطيل الإعداد الأولي.
-
-### المتغيرات والأسرار
-
-| الاسم | النوع | الوصف |
+| Name | Type | Description |
 | --- | --- | --- |
-| `SETUP_TOKEN` | secret | رمز لمرة واحدة لإنشاء أول حساب مشرف؛ يُحذف بعد الإعداد |
-| `LODA_PUBLIC_URL` | var | الرابط العام المستخدم داخل المغذيات (افتراضيًا origin الطلب) |
-| `LODA_CDN_DOMAIN` | var | نطاق R2/CDN اختياري؛ عند ضبطه يعيد `/d/` التوجيه إليه بعد التتبع |
-| `APP_ORIGIN` | var | مصدر إضافي مسموح به لطلبات الإدارة أثناء التطوير |
+| `SETUP_TOKEN` | secret | One-time token for creating the first admin; delete after setup |
+| `LODA_PUBLIC_URL` | var | Public base URL used in feeds (defaults to request origin) |
+| `LODA_CDN_DOMAIN` | var | Optional R2/CDN domain; `/d/` redirects there after tracking |
+| `APP_ORIGIN` | var | Extra allowed origin for admin mutations in local development |
 
-لا تضع أي مفاتيح أو أسرار في الكود أو في المستودع؛ تُحفظ بيانات الاعتماد في `~/.config/loda/cloudflare.env` بصلاحيات `600`.
+Credentials live outside the repo in `~/.config/loda/cloudflare.env` and `~/.config/loda/admin-credentials.txt` (mode `600`).
 
-## رفع التطبيقات
+## Importing an authorized catalog
 
-1. أنشئ التطبيق بـ `bundleId` واسم ووصف وتصنيف ورخصة ومصدر قانوني موثّق.
-2. ارفع أيقونة وصورًا اختيارية.
-3. ابدأ جلسة رفع IPA: ي hashing الملف في المتصفح بـ SHA-256، ثم رفع أجزاء 8 MiB عبر العامل، ثم فحص بنية ZIP و`Payload/*.app/Info.plist` ومطابقة `CFBundleIdentifier`.
-4. انشر الإصدار والتطبيق بعد التأكد من الحقوق القانونية.
-
-### تحميل كتالوج قانوني دفعة واحدة
-
-ضع ملفات IPA المصرّح بها وصورها داخل مجلد `catalog/` وأنشئ `catalog/manifest.json` وفق البنية الموضّحة في ترويسة `scripts/import-catalog.mjs`، ثم شغّل:
+Put legally distributable IPAs and assets under `catalog/` and create `catalog/manifest.json` (schema documented in the header of `scripts/import-catalog.mjs`), then:
 
 ```bash
 npm run catalog:import -- catalog/manifest.json
 ```
 
-يتحقق السكربت محليًا من بنية ZIP و`Info.plist` ومطابقة `bundleId` وبصمة SHA-256 قبل الرفع، ثم ينشئ التطبيقات والإصدارات وينشرها عبر واجهة الإدارة. لا يُنشر أي تطبيق إلا إذا توفرت ملفاته القانونية الفعلية.
+The importer validates ZIP/`Info.plist`/`bundleId`/SHA-256 locally before uploading and publishing via the admin API. For a safe dry-run, point `LODA_PUBLIC_URL` at a staging Worker with separate D1/R2 bindings.
 
-## النسخ الاحتياطي والاستعادة
+## Backups & restore
 
-- **لقطة JSON تلقائية/يدوية في R2:** من «النسخ الاحتياطية» في لوحة الإدارة، ويُحتفظ بآخر 30 نسخة تحت `backups/`.
-- **تصدير SQL لقاعدة D1:**
+- Admin dashboard creates JSON snapshots in R2 `backups/` (last 30 retained).
+- SQL export: `node scripts/backup-d1.mjs --remote` or `--local` → `backups/d1-*.sql`.
+- Restore via `wrangler d1 execute loda-store --remote --file=backups/d1-....sql`.
 
-```bash
-node scripts/backup-d1.mjs --remote
-node scripts/backup-d1.mjs --local
-```
+## License
 
-- **الاستعادة:** استخدم ملف SQL مع `wrangler d1 execute loda-store --remote --file=backups/d1-....sql`، أو أعد استيراد لقطة JSON عبر واجهة الإدارة/الـ API. احتفظ بالنسخ في مكان آمن لأنها تحتوي على تجزئة كلمة مرور المشرف.
-
-## بنية المشروع
-
-```text
-src/client/     واجهة المتجر ولوحة الإدارة (React + CSS مخصّص)
-src/worker/     العامل: المسارات، المصادقة، الرفع، التحقق من IPA، المغذيات، النسخ
-src/shared/     أنواع البيانات ومخططات Zod والتنسيق والبحث العربي
-migrations/     ترحيل D1
-scripts/        أدوات التطوير والنشر والنسخ الاحتياطي
-tests/          اختبارات الوحدات
-public/         الأصول والخطوط
-```
-
-## الترخيص
-
-MIT — مع الالتزام بسياسة المصادر والحقوق الموضّحة أعلاه.
+MIT — subject to the legal/source policy above.

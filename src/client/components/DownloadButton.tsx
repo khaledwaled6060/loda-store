@@ -6,7 +6,7 @@ import { formatEta, formatSpeed, formatTransferBytes, transferPercent } from '..
 export function DownloadButton({
   path,
   fileName,
-  label = 'تنزيل',
+  label = 'Download',
   icon = 'download',
   variant = 'primary',
   size = 'lg',
@@ -49,19 +49,19 @@ export function DownloadButton({
     if (!record) return null;
     switch (status) {
       case 'downloading':
-        return `${formatTransferBytes(record.downloadedBytes, record.sizeBytes)} · ${formatSpeed(record.speedBps)}${record.etaSeconds !== null ? ` · متبقي ${formatEta(record.etaSeconds)}` : ''}`;
+        return `${formatTransferBytes(record.downloadedBytes, record.sizeBytes)} · ${formatSpeed(record.speedBps)}${record.etaSeconds !== null ? ` · ${formatEta(record.etaSeconds)} left` : ''}`;
       case 'paused':
-        return 'متوقف مؤقتًا — يمكنك الاستئناف من حيث توقّف.';
+        return 'Paused — you can resume where you left off.';
       case 'verifying':
-        return 'جارٍ التحقق من بصمة SHA-256…';
+        return 'Verifying SHA-256 hash…';
       case 'completed':
-        return record.verified ? 'تم التنزيل والتحقق من البصمة. التثبيت يتم عبر أداة التثبيت الجانبي.' : 'تم التنزيل. التثبيت يتم عبر أداة التثبيت الجانبي.';
+        return record.verified ? 'Downloaded and SHA-256 matched. Install using a sideloading tool.' : 'Downloaded. Install using a sideloading tool.';
       case 'native':
-        return record.error || 'بدأ التنزيل في مدير تنزيلات المتصفح.';
+        return record.error || 'Download started in your browser download manager.';
       case 'error':
-        return record.error || 'تعذّر إكمال التنزيل.';
+        return record.error || 'Could not complete the download.';
       default:
-        return 'جارٍ تجهيز التنزيل…';
+        return 'Preparing download…';
     }
   })();
 
@@ -82,13 +82,13 @@ export function DownloadButton({
           )}
           <span>
             {status === 'completed'
-              ? 'تم التنزيل'
+              ? 'Downloaded'
               : status === 'native'
-                ? 'بدأ التنزيل'
+                ? 'Download started'
                 : busy
-                  ? 'جارٍ التحقق…'
+                  ? 'Verifying…'
                   : status === 'downloading'
-                    ? `جارٍ التنزيل ${percent}%`
+                    ? `Downloading ${percent}%`
                     : label}
           </span>
         </button>
@@ -98,10 +98,10 @@ export function DownloadButton({
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => downloadManager.pause(path)}
-            aria-label="إيقاف التنزيل مؤقتًا"
+            aria-label="Pause download"
           >
             <Icon name="x" size={15} />
-            إيقاف مؤقت
+            Pause
           </button>
         ) : null}
 
@@ -112,7 +112,7 @@ export function DownloadButton({
             onClick={() => downloadManager.resume(path)}
           >
             <Icon name="refresh" size={15} />
-            استئناف
+            Resume
           </button>
         ) : null}
 
@@ -123,7 +123,7 @@ export function DownloadButton({
             onClick={() => downloadManager.retry(path)}
           >
             <Icon name="refresh" size={15} />
-            إعادة المحاولة
+            Retry
           </button>
         ) : null}
       </div>
@@ -135,7 +135,7 @@ export function DownloadButton({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={status === 'verifying' ? undefined : percent}
-          aria-label="تقدّم التنزيل"
+          aria-label="Download progress"
         >
           <div className="progress-bar" style={status === 'verifying' ? undefined : { width: `${percent}%` }} />
         </div>
@@ -156,7 +156,7 @@ export function DownloadButton({
             <>
               {' · '}
               <Link to="/downloads" style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}>
-                سجل التنزيلات
+                Download history
               </Link>
             </>
           ) : null}

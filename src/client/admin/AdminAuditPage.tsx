@@ -9,51 +9,51 @@ import { useAsync, useTitle } from '../state';
 const LIMITS = [50, 100, 200];
 
 const ACTION_LABELS: Record<string, string> = {
-  'admin.setup': 'إنشاء المشرف الأول',
-  'admin.create': 'إضافة مشرف',
-  'admin.update': 'تغيير دور مشرف',
-  'admin.delete': 'حذف مشرف',
-  'user_app.create': 'تسجيل تطبيق لمستخدم',
-  'user_app.update': 'تحديث حالة تطبيق لمستخدم',
-  'user_app.delete': 'حذف تسجيل تطبيق لمستخدم',
-  'auth.login': 'تسجيل دخول',
-  'auth.logout': 'تسجيل خروج',
-  'auth.password_changed': 'تغيير كلمة المرور',
-  'app.create': 'إنشاء تطبيق',
-  'app.update': 'تعديل بيانات تطبيق',
-  'app.status': 'تغيير حالة نشر تطبيق',
-  'app.delete': 'حذف تطبيق',
-  'app.icon_update': 'رفع/استبدال أيقونة',
-  'app.icon_delete': 'حذف أيقونة',
-  'screenshot.add': 'إضافة لقطة شاشة',
-  'screenshot.delete': 'حذف لقطة شاشة',
-  'screenshot.reorder': 'إعادة ترتيب اللقطات',
-  'upload.started': 'بدء رفع IPA',
-  'upload.replace_started': 'بدء استبدال ملف IPA',
-  'upload.aborted': 'إلغاء رفع',
-  'upload.failed': 'فشل رفع',
-  'version.create': 'إنشاء إصدار منشور',
-  'version.replace': 'استبدال ملف إصدار',
-  'version.update': 'تعديل إصدار',
-  'version.delete': 'حذف إصدار',
-  'category.create': 'إنشاء تصنيف',
-  'category.update': 'تعديل تصنيف',
-  'category.delete': 'حذف تصنيف',
-  'settings.update': 'تحديث إعدادات الموقع',
-  'backup.create': 'إنشاء نسخة احتياطية',
-  'backup.scheduled': 'نسخة احتياطية مجدولة',
-  'backup.delete': 'حذف نسخة احتياطية',
+  'admin.setup': 'Create first admin',
+  'admin.create': 'Add admin',
+  'admin.update': 'Change admin role',
+  'admin.delete': 'Delete admin',
+  'user_app.create': 'Register app for user',
+  'user_app.update': 'Update user app status',
+  'user_app.delete': 'Remove user app registration',
+  'auth.login': 'Sign in',
+  'auth.logout': 'Sign out',
+  'auth.password_changed': 'Change password',
+  'app.create': 'Create app',
+  'app.update': 'Update app details',
+  'app.status': 'Change app publishing status',
+  'app.delete': 'Delete app',
+  'app.icon_update': 'Upload/replace icon',
+  'app.icon_delete': 'Delete icon',
+  'screenshot.add': 'Add screenshot',
+  'screenshot.delete': 'Delete screenshot',
+  'screenshot.reorder': 'Reorder screenshots',
+  'upload.started': 'Start IPA upload',
+  'upload.replace_started': 'Start IPA file replacement',
+  'upload.aborted': 'Cancel upload',
+  'upload.failed': 'Upload failed',
+  'version.create': 'Create published version',
+  'version.replace': 'Replace version file',
+  'version.update': 'Edit version',
+  'version.delete': 'Delete version',
+  'category.create': 'Create category',
+  'category.update': 'Edit category',
+  'category.delete': 'Delete category',
+  'settings.update': 'Update site settings',
+  'backup.create': 'Create backup',
+  'backup.scheduled': 'Scheduled backup',
+  'backup.delete': 'Delete backup',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
-  app: 'تطبيق',
-  version: 'إصدار',
-  screenshot: 'لقطة شاشة',
-  category: 'تصنيف',
-  settings: 'الإعدادات',
-  backup: 'نسخة احتياطية',
-  admin: 'مشرف',
-  upload: 'رفع',
+  app: 'App',
+  version: 'Version',
+  screenshot: 'Screenshot',
+  category: 'Category',
+  settings: 'Settings',
+  backup: 'Backup',
+  admin: 'Admin',
+  upload: 'Upload',
 };
 
 function actionTone(action: string): string {
@@ -79,7 +79,7 @@ function formatDetails(details: string | null): string {
 }
 
 export function AdminAuditPage() {
-  useTitle('سجل النشاط | لوحة إدارة لودا');
+  useTitle('Audit Log | Loda Store Admin');
   const [limit, setLimit] = useState(100);
   const [query, setQuery] = useState('');
   const result = useAsync(() => api.audit(limit), [limit]);
@@ -108,12 +108,12 @@ export function AdminAuditPage() {
     <>
       <div className="admin-page-head">
         <div>
-          <h2>سجل النشاط</h2>
-          <p>سجل تدقيق غير قابل للتعديل لكل الإجراءات الإدارية: النشر، الرفع، التعديل، الحذف، الإعدادات والنسخ الاحتياطي.</p>
+          <h2>Audit Log</h2>
+          <p>Immutable audit trail of all admin actions: publishing, uploads, edits, deletions, settings, and backups.</p>
         </div>
         <div className="row">
           <label className="sr-only" htmlFor="audit-limit">
-            عدد السجلات
+            Number of entries
           </label>
           <select
             id="audit-limit"
@@ -124,13 +124,13 @@ export function AdminAuditPage() {
           >
             {LIMITS.map((value) => (
               <option key={value} value={value}>
-                آخر {value} سجل
+                Last {value} entries
               </option>
             ))}
           </select>
           <button type="button" className="btn btn-ghost btn-sm" onClick={result.reload}>
             <Icon name="refresh" size={15} />
-            تحديث
+            Refresh
           </button>
         </div>
       </div>
@@ -140,9 +140,9 @@ export function AdminAuditPage() {
           <div>
             <h3>
               <Icon name="fileText" size={18} />
-              الإجراءات المسجّلة
+              Recorded actions
             </h3>
-            <p>مرتبة من الأحدث إلى الأقدم</p>
+            <p>Newest first</p>
           </div>
           <div className="toolbar-search" style={{ maxWidth: 320 }}>
             <Icon name="search" size={17} />
@@ -150,14 +150,14 @@ export function AdminAuditPage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث في الإجراءات أو التفاصيل…"
-              aria-label="بحث في سجل النشاط"
+              placeholder="Search actions or details…"
+              aria-label="Search audit log"
             />
           </div>
         </div>
         <div className="panel-body flush">
           {result.loading && !result.data ? (
-            <LoadingBlock label="جارٍ تحميل سجل النشاط…" />
+            <LoadingBlock label="Loading audit log…" />
           ) : result.error && !result.data ? (
             <div style={{ padding: 20 }}>
               <ErrorBlock message={result.error} onRetry={result.reload} />
@@ -166,22 +166,22 @@ export function AdminAuditPage() {
             <div style={{ padding: 20 }}>
               <EmptyState
                 icon="fileText"
-                title="السجل فارغ"
-                description="لم تُسجَّل أي إجراءات إدارية بعد. ستظهر هنا كل عملية نشر أو تعديل أو رفع تقوم بها."
+                title="Log is empty"
+                description="No admin actions recorded yet. Publishing, editing, and upload activity will appear here."
               />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="table-empty">لا توجد سجلات تطابق «{query}».</div>
+            <div className="table-empty">No entries match "{query}".</div>
           ) : (
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>الإجراء</th>
-                    <th>المشرف</th>
-                    <th>الكيان</th>
-                    <th>التفاصيل</th>
-                    <th>الوقت (UTC)</th>
+                    <th>Action</th>
+                    <th>Admin</th>
+                    <th>Entity</th>
+                    <th>Details</th>
+                    <th>Time (UTC)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -243,7 +243,7 @@ export function AdminAuditPage() {
         {result.data && items.length > 0 ? (
           <div className="panel-foot">
             <span className="field-hint">
-              عرض {formatNumber(filtered.length)} من {formatNumber(items.length)} سجل (الحد الأقصى 200 سجل لكل طلب)
+              Showing {formatNumber(filtered.length)} of {formatNumber(items.length)} entries (max 200 per request)
             </span>
           </div>
         ) : null}

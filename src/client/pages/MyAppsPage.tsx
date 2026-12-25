@@ -9,9 +9,9 @@ import { formatDateTime } from '../../shared/format';
 import { errorMessage, useAsync, useAuth, useTitle, useToast } from '../state';
 
 const STATUS: Record<UserAppStatus, { label: string; badge: string }> = {
-  pending: { label: 'قيد الانتظار', badge: 'badge badge-muted' },
-  signed: { label: 'مُوقَّع', badge: 'badge badge-gold' },
-  installed: { label: 'مُثبَّت', badge: 'badge badge-mint' },
+  pending: { label: 'Pending', badge: 'badge badge-muted' },
+  signed: { label: 'Signed', badge: 'badge badge-gold' },
+  installed: { label: 'Installed', badge: 'badge badge-mint' },
 };
 
 interface FormState {
@@ -25,7 +25,7 @@ const EMPTY_FORM: FormState = { appId: '', sourceUrl: '', notes: '' };
 export function MyAppsPage() {
   const { admin, loading: authLoading } = useAuth();
   const toast = useToast();
-  useTitle('تطبيقاتي | متجر لودا');
+  useTitle('My Apps | Loda Store');
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -53,7 +53,7 @@ export function MyAppsPage() {
         sourceUrl: form.sourceUrl.trim() || null,
         notes: form.notes.trim() || null,
       });
-      toast.success('تمت إضافة التسجيل إلى تطبيقاتك.');
+      toast.success('Entry added to My Apps.');
       setForm(EMPTY_FORM);
       entries.reload();
     } catch (err) {
@@ -68,7 +68,7 @@ export function MyAppsPage() {
     setBusyId(item.id);
     try {
       await api.updateUserApp(item.id, { status });
-      toast.success('تم تحديث الحالة.');
+      toast.success('Status updated.');
       entries.reload();
     } catch (err) {
       toast.error(err);
@@ -81,7 +81,7 @@ export function MyAppsPage() {
     setBusyId(item.id);
     try {
       await api.deleteUserApp(item.id);
-      toast.success('تم حذف التسجيل.');
+      toast.success('Entry removed.');
       entries.reload();
     } catch (err) {
       toast.error(err);
@@ -90,19 +90,19 @@ export function MyAppsPage() {
     }
   };
 
-  if (authLoading) return <LoadingBlock label="جارٍ التحقق من الجلسة…" />;
+  if (authLoading) return <LoadingBlock label="Checking session…" />;
   if (!admin) {
     return (
       <div className="container">
         <div className="page-head">
-          <span className="eyebrow">تتبّع شخصي</span>
-          <h1>تطبيقاتي</h1>
+          <span className="eyebrow">Personal tracking</span>
+          <h1>My Apps</h1>
         </div>
         <EmptyState
           icon="lock"
-          title="سجّل الدخول لمتابعة تطبيقاتك"
-          description="تُربط تسجيلات IPA بحسابك فقط. سجّل الدخول لإضافة التطبيقات وتحديث حالتها (قيد الانتظار، مُوقَّع، مُثبَّت)."
-          action={<Link to="/admin/login" className="btn btn-primary">تسجيل الدخول</Link>}
+          title="Sign in to track your apps"
+          description="IPA entries are tied to your account only. Sign in to add apps and update their status (Pending, Signed, Installed)."
+          action={<Link to="/admin/login" className="btn btn-primary">Sign in</Link>}
         />
       </div>
     );
@@ -114,10 +114,10 @@ export function MyAppsPage() {
   return (
     <div className="container">
       <div className="page-head">
-        <span className="eyebrow">تتبّع شخصي</span>
-        <h1>تطبيقاتي</h1>
+        <span className="eyebrow">Personal tracking</span>
+        <h1>My Apps</h1>
         <p>
-          سجّل تطبيقاتك وحالتها (قيد الانتظار ← مُوقَّع ← مُثبَّت). التسجيلات خاصة بحسابك «{admin.email}» ولا تؤثر على الكتالوج العام.
+          Track your apps and their status (Pending → Signed → Installed). Entries are private to your account "{admin.email}" and do not affect the public catalog.
         </p>
       </div>
 
@@ -125,16 +125,16 @@ export function MyAppsPage() {
         <section className="card card-pad">
           <div className="editor-section-title">
             <Icon name="plus" size={18} />
-            إضافة تسجيل
+            Add an entry
           </div>
           <form className="stack" style={{ gap: 14 }} onSubmit={(event) => void submit(event)}>
             <label className="field">
-              <span>تطبيق من الكتالوج (اختياري)</span>
+              <span>App from the catalog (optional)</span>
               <select
                 value={form.appId}
                 onChange={(event) => setForm((current) => ({ ...current, appId: event.target.value }))}
               >
-                <option value="">إدخال يدوي</option>
+                <option value="">Manual entry</option>
                 {apps.map((app) => (
                   <option key={app.id} value={app.id}>
                     {app.name} — v{app.version}
@@ -143,7 +143,7 @@ export function MyAppsPage() {
               </select>
             </label>
             <label className="field">
-              <span>رابط المصدر أو ملف IPA (HTTPS اختياري)</span>
+              <span>Source URL or IPA file (HTTPS, optional)</span>
               <input
                 type="url"
                 value={form.sourceUrl}
@@ -152,12 +152,12 @@ export function MyAppsPage() {
               />
             </label>
             <label className="field">
-              <span>ملاحظات</span>
+              <span>Notes</span>
               <textarea
                 rows={3}
                 value={form.notes}
                 onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
-                placeholder="مثال: مُوقَّع بـ AltStore على iPad"
+                placeholder="Example: Signed with AltStore on iPad"
               />
             </label>
             {error ? (
@@ -168,7 +168,7 @@ export function MyAppsPage() {
             ) : null}
             <button type="submit" className="btn btn-primary" disabled={busy}>
               {busy ? <Spinner /> : <Icon name="plus" size={17} />}
-              إضافة إلى تطبيقاتي
+              Add to My Apps
             </button>
           </form>
         </section>
@@ -177,17 +177,17 @@ export function MyAppsPage() {
           <div className="row-between" style={{ marginBottom: 14 }}>
             <div className="editor-section-title" style={{ marginBottom: 0 }}>
               <Icon name="layers" size={18} />
-              تسجيلاتي ({items.length})
+              My Entries ({items.length})
             </div>
           </div>
 
           {entries.error ? <ErrorBlock message={entries.error} onRetry={entries.reload} /> : null}
-          {entries.loading && !entries.data ? <LoadingBlock label="جارٍ تحميل تسجيلاتك…" /> : null}
+          {entries.loading && !entries.data ? <LoadingBlock label="Loading your entries…" /> : null}
           {entries.data && items.length === 0 ? (
             <EmptyState
               icon="package"
-              title="لا توجد تسجيلات بعد"
-              description="أضف تطبيقًا من الكتالوج أو أدخل بياناتك اليدوية لتتبع حالة التوقيع والتثبيت."
+              title="No entries yet"
+              description="Add an app from the catalog or enter your own details to track signing and installation status."
             />
           ) : null}
 
@@ -197,12 +197,12 @@ export function MyAppsPage() {
                 <article key={item.id} className="download-record">
                   <div className="download-record-main">
                     <div className="row gap-sm" style={{ flexWrap: 'wrap' }}>
-                      <strong>{item.appName ?? 'إدخال يدوي'}</strong>
+                      <strong>{item.appName ?? 'Manual entry'}</strong>
                       <span className={STATUS[item.status].badge}>{STATUS[item.status].label}</span>
                       {item.appSlug ? (
                         <Link to={`/apps/${item.appSlug}`} className="btn btn-ghost btn-sm">
                           <Icon name="download" size={14} />
-                          صفحة التنزيل
+                          Download page
                         </Link>
                       ) : null}
                     </div>
@@ -215,14 +215,14 @@ export function MyAppsPage() {
                       {item.sourceUrl && item.notes ? ' · ' : ''}
                       {item.notes}
                     </small>
-                    <small>آخر تحديث: {formatDateTime(item.updatedAt)}</small>
+                    <small>Last updated: {formatDateTime(item.updatedAt)}</small>
                   </div>
                   <div className="download-record-actions">
                     <select
                       className="select select-sm"
                       value={item.status}
                       disabled={busyId === item.id}
-                      aria-label={`حالة ${item.appName ?? item.id}`}
+                      aria-label={`Status of ${item.appName ?? item.id}`}
                       onChange={(event) => void changeStatus(item, event.target.value as UserAppStatus)}
                     >
                       {USER_APP_STATUSES.map((status) => (
@@ -236,10 +236,10 @@ export function MyAppsPage() {
                       className="btn btn-ghost btn-sm"
                       disabled={busyId === item.id}
                       onClick={() => void remove(item)}
-                      aria-label={`حذف تسجيل ${item.appName ?? item.id}`}
+                      aria-label={`Remove entry ${item.appName ?? item.id}`}
                     >
                       <Icon name="trash" size={14} />
-                      حذف
+                      Remove
                     </button>
                   </div>
                 </article>

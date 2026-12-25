@@ -13,25 +13,25 @@ describe('transferPercent', () => {
 });
 
 describe('formatSpeed', () => {
-  it('formats speeds with Arabic unit labels and Latin digits', () => {
+  it('formats speeds with English unit labels', () => {
     assert.equal(formatSpeed(0), '—');
-    assert.equal(formatSpeed(512), '512 بايت/ث');
-    assert.equal(formatSpeed(1536), '1.5 كيلوبايت/ث');
-    assert.equal(formatSpeed(5 * 1024 * 1024), '5 ميجابايت/ث');
+    assert.equal(formatSpeed(512), '512 B/s');
+    assert.equal(formatSpeed(1536), '1.5 KB/s');
+    assert.equal(formatSpeed(5 * 1024 * 1024), '5 MB/s');
   });
 });
 
 describe('formatEta', () => {
-  it('formats remaining time in Arabic units', () => {
-    assert.equal(formatEta(42), '42 ث');
-    assert.equal(formatEta(125), '2 د 5 ث');
-    assert.equal(formatEta(3725), '1 س 2 د');
+  it('formats remaining time in English units', () => {
+    assert.equal(formatEta(42), '42s');
+    assert.equal(formatEta(125), '2m 5s');
+    assert.equal(formatEta(3725), '1h 2m');
   });
 });
 
 describe('formatTransferBytes', () => {
   it('formats downloaded and total sizes', () => {
-    assert.equal(formatTransferBytes(512, 2048), '512 بايت / 2 كيلوبايت');
-    assert.equal(formatTransferBytes(1024, 0), '1 كيلوبايت');
+    assert.equal(formatTransferBytes(512, 2048), '512 B / 2 KB');
+    assert.equal(formatTransferBytes(1024, 0), '1 KB');
   });
 });

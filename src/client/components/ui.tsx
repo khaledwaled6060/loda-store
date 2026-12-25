@@ -5,7 +5,7 @@ export function Spinner({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   return <span className={`spinner${size === 'lg' ? ' spinner-lg' : ''}`} aria-hidden="true" />;
 }
 
-export function LoadingBlock({ label = 'جارٍ التحميل…' }: { label?: string }) {
+export function LoadingBlock({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="loading-block" role="status">
       <Spinner size="lg" />
@@ -17,7 +17,7 @@ export function LoadingBlock({ label = 'جارٍ التحميل…' }: { label?:
 export function ErrorBlock({
   message,
   onRetry,
-  retryLabel = 'إعادة المحاولة',
+  retryLabel = 'Retry',
 }: {
   message: string;
   onRetry?: () => void;
@@ -28,7 +28,7 @@ export function ErrorBlock({
       <span className="empty-icon">
         <Icon name="alertTriangle" size={28} />
       </span>
-      <h3>تعذّر تحميل البيانات</h3>
+      <h3>Could not load data</h3>
       <p>{message}</p>
       {onRetry ? (
         <button type="button" className="btn btn-ghost" onClick={onRetry}>
@@ -82,8 +82,8 @@ export function Pagination({
     }
   }
   return (
-    <nav className="pagination" aria-label="التنقّل بين الصفحات">
-      <button type="button" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="الصفحة السابقة">
+    <nav className="pagination" aria-label="Pagination">
+      <button type="button" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">
         <Icon name="chevronRight" size={18} />
       </button>
       {pages.map((item, index) =>
@@ -97,13 +97,13 @@ export function Pagination({
             type="button"
             onClick={() => onChange(item)}
             aria-current={item === page ? 'page' : undefined}
-            aria-label={`الصفحة ${item}`}
+            aria-label={`Page ${item}`}
           >
             {item}
           </button>
         ),
       )}
-      <button type="button" onClick={() => onChange(page + 1)} disabled={page >= totalPages} aria-label="الصفحة التالية">
+      <button type="button" onClick={() => onChange(page + 1)} disabled={page >= totalPages} aria-label="Next page">
         <Icon name="chevronLeft" size={18} />
       </button>
     </nav>
@@ -114,8 +114,8 @@ export function ConfirmModal({
   open,
   title,
   message,
-  confirmLabel = 'تأكيد',
-  cancelLabel = 'إلغاء',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   danger = false,
   busy = false,
   onConfirm,
@@ -173,8 +173,8 @@ export function ConfirmModal({
 
 export function CopyButton({
   value,
-  label = 'نسخ',
-  copiedLabel = 'تم النسخ',
+  label = 'Copy',
+  copiedLabel = 'Copied',
   className = 'btn btn-ghost btn-sm',
   iconOnly = false,
 }: {
@@ -225,10 +225,10 @@ export function CopyButton({
       className={className}
       onClick={() => void copy()}
       aria-label={copied ? copiedLabel : label}
-      title={failed ? 'انسخ الرابط يدويًا' : label}
+      title={failed ? 'Copy the link manually' : label}
     >
       <Icon name={copied ? 'check' : 'copy'} size={16} />
-      {!iconOnly ? <span>{copied ? copiedLabel : failed ? 'تعذّر النسخ' : label}</span> : null}
+      {!iconOnly ? <span>{copied ? copiedLabel : failed ? 'Copy failed' : label}</span> : null}
     </button>
   );
 }
@@ -266,7 +266,7 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((current) => !current)}
-        aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+        aria-label={visible ? 'Hide password' : 'Show password'}
         tabIndex={-1}
       >
         <Icon name={visible ? 'eyeOff' : 'eye'} size={18} />
@@ -276,8 +276,8 @@ export function PasswordInput({
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  if (status === 'published') return <span className="badge badge-success">منشور</span>;
-  if (status === 'draft') return <span className="badge badge-gold">مسودة</span>;
-  if (status === 'archived') return <span className="badge badge-muted">مؤرشف</span>;
+  if (status === 'published') return <span className="badge badge-success">Published</span>;
+  if (status === 'draft') return <span className="badge badge-gold">Draft</span>;
+  if (status === 'archived') return <span className="badge badge-muted">Archived</span>;
   return <span className="badge">{status}</span>;
 }

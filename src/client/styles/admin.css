@@ -68,7 +68,7 @@
   font-weight: 900;
   flex: none;
 }
-.admin-user strong { display: block; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: right; }
+.admin-user strong { display: block; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: left; }
 .admin-user span { display: block; font-size: 0.7rem; color: var(--faint); }
 
 .admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -504,7 +504,7 @@
   min-width: 0;
 }
 .kv span { display: block; font-size: 0.74rem; color: var(--faint); margin-bottom: 3px; }
-.kv strong { display: block; font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; direction: ltr; text-align: right; }
+.kv strong { display: block; font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; direction: ltr; text-align: left; }
 .kv strong.rtl { direction: rtl; }
 
 .section-tabs { display: flex; gap: 6px; flex-wrap: wrap; }

@@ -7,15 +7,15 @@ import { formatDateTime } from '../../shared/format';
 import { errorMessage, useAsync, useAuth, useTitle, useToast } from '../state';
 
 const ROLE_LABEL: Record<AdminRole, string> = {
-  owner: 'مالك',
-  editor: 'محرّر',
-  viewer: 'مشاهد',
+  owner: 'Owner',
+  editor: 'Editor',
+  viewer: 'Viewer',
 };
 
 const ROLE_HINT: Record<AdminRole, string> = {
-  owner: 'صلاحية كاملة تشمل المستخدمين والإعدادات والنسخ الاحتياطية.',
-  editor: 'إدارة التطبيقات والإصدارات والرفع والتصنيفات فقط.',
-  viewer: 'قراءة لوحة الإدارة والتحليلات دون تعديل.',
+  owner: 'Full access, including users, settings, and backups.',
+  editor: 'Manage apps, versions, uploads, and categories only.',
+  viewer: 'Read-only access to the dashboard and analytics.',
 };
 
 interface UserForm {
@@ -27,7 +27,7 @@ interface UserForm {
 const EMPTY_FORM: UserForm = { email: '', password: '', role: 'editor' };
 
 export function AdminUsersPage() {
-  useTitle('المستخدمون والصلاحيات | لوحة إدارة لودا');
+  useTitle('Users & Roles | Loda Store Admin');
   const toast = useToast();
   const { admin } = useAuth();
   const result = useAsync(() => api.adminUsers(), []);
@@ -46,7 +46,7 @@ export function AdminUsersPage() {
     setDetails([]);
     try {
       await api.createAdminUser(form);
-      toast.success('تمت إضافة حساب المشرف.');
+      toast.success('Admin account added.');
       setForm(EMPTY_FORM);
       result.reload();
     } catch (err) {
@@ -62,7 +62,7 @@ export function AdminUsersPage() {
     setRoleBusyId(user.id);
     try {
       await api.updateAdminRole(user.id, role);
-      toast.success('تم تحديث الصلاحية.');
+      toast.success('Role updated.');
       result.reload();
     } catch (err) {
       toast.error(err);
@@ -76,7 +76,7 @@ export function AdminUsersPage() {
     setDeleteBusy(true);
     try {
       await api.deleteAdminUser(deleting.id);
-      toast.success('تم حذف الحساب وإنهاء جلساته.');
+      toast.success('Account deleted and all its sessions ended.');
       setDeleting(null);
       result.reload();
     } catch (err) {
@@ -86,7 +86,7 @@ export function AdminUsersPage() {
     }
   };
 
-  if (result.loading && !result.data) return <LoadingBlock label="جارٍ تحميل المشرفين…" />;
+  if (result.loading && !result.data) return <LoadingBlock label="Loading admins…" />;
   if (result.error) return <ErrorBlock message={result.error} onRetry={result.reload} />;
 
   const users = result.data?.items ?? [];
@@ -95,8 +95,8 @@ export function AdminUsersPage() {
     <>
       <div className="admin-page-head">
         <div>
-          <h2>المستخدمون والصلاحيات</h2>
-          <p>إدارة حسابات المشرفين وأدوارهم. المالك وحده يملك إضافة المستخدمين أو تغيير الإعدادات والنسخ.</p>
+          <h2>Users & Roles</h2>
+          <p>Manage admin accounts and their roles. Only owners can add users or change settings and backups.</p>
         </div>
       </div>
 
@@ -104,11 +104,11 @@ export function AdminUsersPage() {
         <section className="card card-pad">
           <div className="editor-section-title">
             <Icon name="plus" size={18} />
-            إضافة مشرف
+            Add admin
           </div>
           <form className="stack" style={{ gap: 14 }} onSubmit={(event) => void submit(event)}>
             <label className="field">
-              <span>البريد الإلكتروني</span>
+              <span>Email</span>
               <input
                 type="email"
                 required
@@ -119,7 +119,7 @@ export function AdminUsersPage() {
               />
             </label>
             <label className="field">
-              <span>كلمة المرور</span>
+              <span>Password</span>
               <input
                 type="password"
                 required
@@ -127,18 +127,18 @@ export function AdminUsersPage() {
                 autoComplete="new-password"
                 value={form.password}
                 onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
-                placeholder="12 حرفًا على الأقل مع حرف ورقم"
+                placeholder="At least 12 characters with a letter and a number"
               />
             </label>
             <label className="field">
-              <span>الدور</span>
+              <span>Role</span>
               <select
                 value={form.role}
                 onChange={(event) => setForm((current) => ({ ...current, role: event.target.value as AdminRole }))}
               >
-                <option value="editor">محرّر</option>
-                <option value="viewer">مشاهد</option>
-                <option value="owner">مالك</option>
+                <option value="editor">Editor</option>
+                <option value="viewer">Viewer</option>
+                <option value="owner">Owner</option>
               </select>
               <small className="field-hint">{ROLE_HINT[form.role]}</small>
             </label>
@@ -150,7 +150,7 @@ export function AdminUsersPage() {
             ) : null}
             <button type="submit" className="btn btn-primary" disabled={busy}>
               {busy ? <Spinner /> : <Icon name="plus" size={17} />}
-              إضافة الحساب
+              Add account
             </button>
           </form>
         </section>
@@ -159,18 +159,18 @@ export function AdminUsersPage() {
           <div className="row-between" style={{ marginBottom: 14 }}>
             <div className="editor-section-title" style={{ marginBottom: 0 }}>
               <Icon name="shield" size={18} />
-              الحسابات ({users.length})
+              Accounts ({users.length})
             </div>
           </div>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>البريد الإلكتروني</th>
-                  <th>الدور</th>
-                  <th>آخر دخول</th>
-                  <th>تاريخ الإنشاء</th>
-                  <th>إجراءات</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Last sign-in</th>
+                  <th>Created</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -178,14 +178,14 @@ export function AdminUsersPage() {
                   <tr key={user.id}>
                     <td>
                       <strong className="ltr" style={{ display: 'inline-block' }}>{user.email}</strong>
-                      {user.id === admin?.id ? <span className="badge badge-mint" style={{ marginInlineStart: 8 }}>أنت</span> : null}
+                      {user.id === admin?.id ? <span className="badge badge-mint" style={{ marginInlineStart: 8 }}>You</span> : null}
                     </td>
                     <td>
                       <select
                         className="select select-sm"
                         value={user.role}
                         disabled={roleBusyId === user.id || user.id === admin?.id}
-                        aria-label={`دور ${user.email}`}
+                        aria-label={`Role for ${user.email}`}
                         onChange={(event) => void changeRole(user, event.target.value as AdminRole)}
                       >
                         <option value="owner">{ROLE_LABEL.owner}</option>
@@ -193,7 +193,7 @@ export function AdminUsersPage() {
                         <option value="viewer">{ROLE_LABEL.viewer}</option>
                       </select>
                     </td>
-                    <td>{user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'لم يسجّل دخولًا'}</td>
+                    <td>{user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'Never signed in'}</td>
                     <td>{formatDateTime(user.createdAt)}</td>
                     <td>
                       {user.id === admin?.id ? (
@@ -203,10 +203,10 @@ export function AdminUsersPage() {
                           type="button"
                           className="btn btn-ghost btn-sm"
                           onClick={() => setDeleting(user)}
-                          aria-label={`حذف ${user.email}`}
+                          aria-label={`Delete ${user.email}`}
                         >
                           <Icon name="trash" size={15} />
-                          حذف
+                          Delete
                         </button>
                       )}
                     </td>
@@ -220,9 +220,9 @@ export function AdminUsersPage() {
 
       <ConfirmModal
         open={Boolean(deleting)}
-        title="حذف حساب المشرف؟"
-        message={deleting ? `سيُحذف حساب «${deleting.email}» وتُنهى جميع جلساته فورًا.` : ''}
-        confirmLabel="حذف نهائيًا"
+        title="Delete admin account?"
+        message={deleting ? `The account "${deleting.email}" will be deleted and all its sessions ended immediately.` : ''}
+        confirmLabel="Delete permanently"
         danger
         busy={deleteBusy}
         onConfirm={() => void confirmDelete()}

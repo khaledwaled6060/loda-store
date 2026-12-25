@@ -84,11 +84,11 @@ const ToastContext = createContext<ToastApi | null>(null);
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.details?.length) return `${error.message} ${error.details.join('، ')}`;
+    if (error.details?.length) return `${error.message} ${error.details.join(', ')}`;
     return error.message;
   }
   if (error instanceof Error && error.message) return error.message;
-  return 'حدث خطأ غير متوقع. حاول مرة أخرى.';
+  return 'An unexpected error occurred. Please try again.';
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -129,7 +129,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               size={18}
             />
             <span>{item.message}</span>
-            <button type="button" onClick={() => dismiss(item.id)} aria-label="إغلاق التنبيه">
+            <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss notification">
               <Icon name="x" size={16} />
             </button>
           </div>

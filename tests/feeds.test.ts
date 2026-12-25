@@ -143,8 +143,8 @@ describe('buildMasterFeed', () => {
     assert.equal(feed.generatedAt, '2026-12-24T00:00:00.000Z');
 
     const meta = feed.meta as Record<string, unknown>;
-    assert.equal(meta.locale, 'ar');
-    assert.equal(meta.dir, 'rtl');
+    assert.equal(meta.locale, 'en');
+    assert.equal(meta.dir, 'ltr');
     assert.equal(meta.sourcePolicyAr, settings.sourcePolicy);
     assert.deepEqual(meta.stats, { apps: 3, versions: 3, downloads: 92 });
     assert.deepEqual(feed.feeds, {

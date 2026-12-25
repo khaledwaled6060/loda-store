@@ -63,7 +63,7 @@ const STORE_NAME = 'history';
  *   دون تحقق SHA-256 في المتصفح (التحقق الخادمي يظل مطبّقًا عند الرفع).
  */
 const MAX_STREAM_BYTES = 128 * 1024 * 1024;
-const NATIVE_HANDOFF_REASON = 'الملف أكبر من 128 ميجابايت؛ تم تفويضه لمدير تنزيلات المتصفح دون تحقق محلي من البصمة.';
+const NATIVE_HANDOFF_REASON = 'The file is larger than 128 MB and was handed off to your browser download manager without a local hash check.';
 const MAX_AUTO_RETRIES = 2;
 
 function openDb(): Promise<IDBDatabase | null> {
@@ -175,7 +175,7 @@ class DownloadManager {
       // لا تُستأنف التنزيلات غير المكتملة بعد إعادة تحميل الصفحة.
       if (record.status === 'downloading' || record.status === 'paused' || record.status === 'verifying') {
         record.status = 'paused';
-        record.error = 'توقّف التنزيل عند إغلاق الصفحة. اضغط إعادة المحاولة للبدء من جديد.';
+        record.error = 'Download stopped when the page closed. Click Retry to start over.';
         record.speedBps = 0;
         record.etaSeconds = null;
         await dbPut(record);
@@ -309,8 +309,8 @@ class DownloadManager {
         this.update(task, { status: 'error', error: null }, false);
         throw new Error(
           head.status === 404
-            ? 'الملف غير متاح حاليًا على الخادم. حاول لاحقًا أو أبلغ الإدارة.'
-            : `تعذّر تجهيز التنزيل (رمز ${head.status}).`,
+            ? 'This file is not currently available on the server. Try again later or contact the admins.'
+            : `Could not prepare the download (status ${head.status}).`,
         );
       }
     } catch (error) {
@@ -318,7 +318,7 @@ class DownloadManager {
         task,
         {
           status: 'error',
-          error: error instanceof Error ? error.message : 'تعذّر الاتصال بالخادم.',
+          error: error instanceof Error ? error.message : 'Could not connect to the server.',
         },
         true,
       );
@@ -376,7 +376,7 @@ class DownloadManager {
           continue;
         }
         if (!response.ok && response.status !== 206) {
-          throw new Error(`تعذّر تنزيل الملف (رمز ${response.status}).`);
+          throw new Error(`Could not download the file (status ${response.status}).`);
         }
         const isPartial = response.status === 206;
         if (task.offset > 0 && !isPartial) {
@@ -399,7 +399,7 @@ class DownloadManager {
           if (task.hashState) task.hasher.load(task.hashState);
           else task.hasher.init();
         }
-        if (!response.body) throw new Error('المتصفح لا يدعم قراءة تدفق التنزيل.');
+        if (!response.body) throw new Error('Your browser does not support streaming downloads.');
 
         const reader = response.body.getReader();
         while (!task.stopping) {
@@ -440,7 +440,7 @@ class DownloadManager {
               {
                 status: 'error',
                 verified: false,
-                error: 'فشل التحقق من بصمة SHA-256؛ قد يكون الملف تالفًا أو معدّلًا. لم يُحفظ الملف.',
+                error: 'SHA-256 verification failed; the file may be corrupted or modified. The file was not saved.',
               },
               true,
             );
@@ -484,7 +484,7 @@ class DownloadManager {
         if (attempt <= MAX_AUTO_RETRIES) {
           this.update(
             task,
-            { status: 'downloading', error: `انقطع الاتصال، تُعاد المحاولة (${attempt}/${MAX_AUTO_RETRIES})…` },
+            { status: 'downloading', error: `Connection lost, retrying (${attempt}/${MAX_AUTO_RETRIES})…` },
             false,
           );
           await new Promise((resolve) => window.setTimeout(resolve, 700 * attempt));
@@ -497,7 +497,7 @@ class DownloadManager {
             speedBps: 0,
             etaSeconds: null,
             downloadedBytes: task.offset,
-            error: error instanceof Error ? error.message : 'تعذّر إكمال التنزيل. أعد المحاولة.',
+            error: error instanceof Error ? error.message : 'Could not complete the download. Please retry.',
           },
           true,
         );

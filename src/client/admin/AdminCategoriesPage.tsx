@@ -17,7 +17,7 @@ const EMPTY_FORM: CategoryForm = { slug: '', nameAr: '', nameEn: '', sortOrder: 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function AdminCategoriesPage() {
-  useTitle('التصنيفات | لوحة إدارة لودا');
+  useTitle('Categories | Loda Store Admin');
   const toast = useToast();
   const result = useAsync(() => api.adminCategories(), []);
   const [form, setForm] = useState<CategoryForm>(EMPTY_FORM);
@@ -64,11 +64,11 @@ export function AdminCategoriesPage() {
     const slug = form.slug.trim().toLowerCase();
     const nameAr = form.nameAr.trim();
     if (!SLUG_RE.test(slug)) {
-      setError('المعرّف القصير يجب أن يحتوي أحرفًا لاتينية صغيرة وأرقامًا وشرطات فقط (مثال: productivity).');
+      setError('Slug must contain only lowercase letters, numbers, and hyphens (e.g. productivity).');
       return;
     }
     if (!nameAr) {
-      setError('اسم التصنيف بالعربية مطلوب.');
+      setError('Arabic category name is required.');
       return;
     }
     const orderRaw = Number(form.sortOrder);
@@ -83,11 +83,11 @@ export function AdminCategoriesPage() {
             ? { items: current.items.map((item) => (item.id === response.category.id ? { ...item, ...response.category } : item)) }
             : current,
         );
-        toast.success('حُدّث التصنيف بنجاح.');
+        toast.success('Category updated.');
       } else {
         const response = await api.createCategory(payload);
         result.setData((current) => (current ? { items: [...current.items, { ...response.category, appCount: 0 }] } : current));
-        toast.success('أُضيف التصنيف الجديد.');
+        toast.success('Category added.');
       }
       resetForm();
     } catch (err) {
@@ -108,7 +108,7 @@ export function AdminCategoriesPage() {
         current ? { items: current.items.filter((item) => item.id !== deleting.id) } : current,
       );
       if (editing?.id === deleting.id) resetForm();
-      toast.success(`حُذف التصنيف «${deleting.nameAr}».`);
+      toast.success(`Category "${deleting.nameAr}" deleted.`);
       setDeleting(null);
     } catch (err) {
       toast.error(err);
@@ -121,13 +121,13 @@ export function AdminCategoriesPage() {
     <>
       <div className="admin-page-head">
         <div>
-          <h2>التصنيفات</h2>
-          <p>نظّم التطبيقات في تصنيفات تظهر كبطاقات في الصفحة الرئيسية وفلاتر في صفحة التطبيقات.</p>
+          <h2>Categories</h2>
+          <p>Organize apps into categories shown as cards on the home page and as filters on the Apps page.</p>
         </div>
         <div className="row">
           <button type="button" className="btn btn-ghost btn-sm" onClick={result.reload}>
             <Icon name="refresh" size={15} />
-            تحديث
+            Refresh
           </button>
         </div>
       </div>
@@ -138,12 +138,12 @@ export function AdminCategoriesPage() {
             <div>
               <h3>
                 <Icon name={editing ? 'edit' : 'plus'} size={18} />
-                {editing ? `تعديل التصنيف: ${editing.nameAr}` : 'إضافة تصنيف جديد'}
+                {editing ? `Edit category: ${editing.nameAr}` : 'Add a new category'}
               </h3>
               <p>
                 {editing
-                  ? 'عدّل اسم التصنيف أو ترتيبه. تغيير المعرّف القصير يؤثّر على روابط الفلترة القديمة.'
-                  : 'أضف تصنيفًا جديدًا لتنظيم الكتالوج. يمكنك إضافة تصنيفات مخصّصة تتجاوز التصنيفات الافتراضية.'}
+                  ? 'Edit the category name or sort order. Changing the slug affects existing filter links.'
+                  : 'Add a new category to organize the catalog. You can add custom categories beyond the defaults.'}
               </p>
             </div>
           </div>
@@ -166,13 +166,13 @@ export function AdminCategoriesPage() {
               ) : null}
               <div className="form-grid">
                 <div className="field">
-                  <label className="field-label" htmlFor="cat-name-ar">الاسم بالعربية *</label>
+                  <label className="field-label" htmlFor="cat-name-ar">Name (Arabic) *</label>
                   <input
                     id="cat-name-ar"
                     className="input"
                     value={form.nameAr}
                     onChange={(event) => set('nameAr', event.target.value)}
-                    placeholder="مثال: الإنتاجية"
+                    placeholder="e.g. Productivity"
                     maxLength={60}
                     required
                     disabled={busy}
@@ -180,7 +180,7 @@ export function AdminCategoriesPage() {
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="cat-name-en">
-                    الاسم بالإنجليزية <span className="optional">اختياري</span>
+                    Name (English) <span className="optional">Optional</span>
                   </label>
                   <input
                     id="cat-name-en"
@@ -193,7 +193,7 @@ export function AdminCategoriesPage() {
                   />
                 </div>
                 <div className="field">
-                  <label className="field-label" htmlFor="cat-slug">المعرّف القصير (Slug) *</label>
+                  <label className="field-label" htmlFor="cat-slug">Slug *</label>
                   <input
                     id="cat-slug"
                     className="input input-ltr mono"
@@ -204,10 +204,10 @@ export function AdminCategoriesPage() {
                     required
                     disabled={busy}
                   />
-                  <span className="field-hint">أحرف لاتينية صغيرة وأرقام وشرطات فقط.</span>
+                  <span className="field-hint">Lowercase letters, numbers, and hyphens only.</span>
                 </div>
                 <div className="field">
-                  <label className="field-label" htmlFor="cat-order">ترتيب العرض</label>
+                  <label className="field-label" htmlFor="cat-order">Display order</label>
                   <input
                     id="cat-order"
                     className="input input-ltr"
@@ -219,23 +219,23 @@ export function AdminCategoriesPage() {
                     onChange={(event) => set('sortOrder', event.target.value)}
                     disabled={busy}
                   />
-                  <span className="field-hint">الأصغر يظهر أولًا.</span>
+                  <span className="field-hint">Lower numbers appear first.</span>
                 </div>
               </div>
             </div>
             <div className="panel-foot">
               <span className="field-hint">
-                {editing ? 'تُسجَّل التعديلات في سجل التدقيق.' : 'يظهر التصنيف فورًا في الفلاتر عند وجود تطبيقات منشورة فيه.'}
+                {editing ? 'Changes are recorded in the audit log.' : 'The category appears in filters automatically once it has published apps.'}
               </span>
               <div className="row">
                 {editing ? (
                   <button type="button" className="btn btn-ghost" onClick={resetForm} disabled={busy}>
-                    إلغاء التعديل
+                    Cancel editing
                   </button>
                 ) : null}
                 <button type="submit" className="btn btn-primary" disabled={busy}>
                   {busy ? <Spinner size="sm" /> : <Icon name={editing ? 'check' : 'plus'} size={17} />}
-                  {busy ? 'جارٍ الحفظ…' : editing ? 'حفظ التعديلات' : 'إضافة التصنيف'}
+                  {busy ? 'Saving…' : editing ? 'Save changes' : 'Add category'}
                 </button>
               </div>
             </div>
@@ -247,15 +247,15 @@ export function AdminCategoriesPage() {
             <div>
               <h3>
                 <Icon name="folder" size={18} />
-                التصنيفات الحالية
+                Existing categories
               </h3>
-              <p>عدد التطبيقات المرتبطة بكل تصنيف (منشورة ومسودات).</p>
+              <p>Number of apps linked to each category (published and drafts).</p>
             </div>
-            <span className="badge badge-muted">{formatNumber(categories.length)} تصنيف</span>
+            <span className="badge badge-muted">{formatNumber(categories.length)} categories</span>
           </div>
           <div className="panel-body flush">
             {result.loading && !result.data ? (
-              <LoadingBlock label="جارٍ تحميل التصنيفات…" />
+              <LoadingBlock label="Loading categories…" />
             ) : result.error && !result.data ? (
               <div style={{ padding: 20 }}>
                 <ErrorBlock message={result.error} onRetry={result.reload} />
@@ -264,8 +264,8 @@ export function AdminCategoriesPage() {
               <div style={{ padding: 20 }}>
                 <EmptyState
                   icon="folder"
-                  title="لا توجد تصنيفات بعد"
-                  description="أضف أول تصنيف من النموذج المجاور لتنظيم تطبيقات المتجر."
+                  title="No categories yet"
+                  description="Add your first category using the form on the left to organize the store catalog."
                 />
               </div>
             ) : (
@@ -273,11 +273,11 @@ export function AdminCategoriesPage() {
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>التصنيف</th>
-                      <th>المعرّف</th>
-                      <th>الترتيب</th>
-                      <th>التطبيقات</th>
-                      <th>إجراءات</th>
+                      <th>Category</th>
+                      <th>Slug</th>
+                      <th>Order</th>
+                      <th>Apps</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -300,7 +300,7 @@ export function AdminCategoriesPage() {
                           <div className="actions">
                             <button type="button" className="btn btn-ghost btn-sm" onClick={() => startEdit(category)}>
                               <Icon name="edit" size={15} />
-                              تعديل
+                              Edit
                             </button>
                             <button
                               type="button"
@@ -308,8 +308,8 @@ export function AdminCategoriesPage() {
                               onClick={() => setDeleting(category)}
                               title={
                                 (category.appCount ?? 0) > 0
-                                  ? 'لا يمكن حذف تصنيف مرتبط بتطبيقات قبل نقلها'
-                                  : 'حذف التصنيف'
+                                  ? 'Cannot delete a category with linked apps until they are moved'
+                                  : 'Delete category'
                               }
                             >
                               <Icon name="trash" size={15} />
@@ -331,11 +331,11 @@ export function AdminCategoriesPage() {
           <div>
             <h3>
               <Icon name="info" size={18} />
-              كيف تُستخدم التصنيفات في المغذيات؟
+              How are categories used in feeds?
             </h3>
             <p>
-              يُربط كل تصنيف بأقرب فئة قياسية في AltStore حسب المعرّف القصير (مثل games أو utilities أو photo-video)، بينما
-              يظهر الاسم العربي كما هو في واجهة المتجر.
+              Each category is mapped to the closest standard AltStore category by slug (such as games, utilities, or
+              photo-video), while the Arabic name appears as-is in the store UI.
             </p>
           </div>
         </div>
@@ -343,25 +343,25 @@ export function AdminCategoriesPage() {
 
       <ConfirmModal
         open={deleting !== null}
-        title="حذف التصنيف؟"
+        title="Delete category?"
         message={
           deleting ? (
             (deleting.appCount ?? 0) > 0 ? (
               <>
-                التصنيف «{deleting.nameAr}» مرتبط بـ {formatNumber(deleting.appCount ?? 0)} تطبيق. لن يسمح الخادم بحذفه قبل
-                نقل التطبيقات إلى تصنيف آخر أو إزالة التصنيف منها.
+                Category "{deleting.nameAr}" is linked to {formatNumber(deleting.appCount ?? 0)} apps. The server will not allow
+                deleting it until the apps are moved to another category or unassigned.
               </>
             ) : (
               <>
-                سيُحذف التصنيف «{deleting.nameAr}» (<span className="mono ltr">{deleting.slug}</span>) نهائيًا. لا توجد
-                تطبيقات مرتبطة به حاليًا.
+                Category "{deleting.nameAr}" (<span className="mono ltr">{deleting.slug}</span>) will be permanently deleted. No
+                apps are currently linked to it.
               </>
             )
           ) : (
             ''
           )
         }
-        confirmLabel="حذف التصنيف"
+        confirmLabel="Delete category"
         danger
         busy={deleteBusy}
         onCancel={() => {

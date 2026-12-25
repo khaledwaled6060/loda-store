@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AdminAppDetail, CategoryDto } from '../../shared/types';
+import { categoryLabel } from '../../shared/categories';
 import { api, ApiError } from '../api';
 import { Icon } from '../components/Icons';
 import { Spinner } from '../components/ui';
@@ -112,11 +113,11 @@ export function AppDetailsForm({
     setError('');
     setDetails([]);
     if (!form.name.trim() || !form.slug.trim() || !form.bundleId.trim() || !form.developerName.trim()) {
-      setError('الحقول المطلوبة: الاسم، المعرّف القصير، معرّف الحزمة، واسم المطوّر.');
+      setError('Required fields: name, slug, bundle ID, and developer name.');
       return;
     }
     if (!colorValid) {
-      setError('لون التطبيق يجب أن يكون بصيغة #RRGGBB (مثال: #F5B942).');
+      setError('App color must be in #RRGGBB format (e.g. #F5B942).');
       return;
     }
     setBusy(true);
@@ -125,12 +126,12 @@ export function AppDetailsForm({
       if (app) {
         const response = await api.updateApp(app.id, payload);
         setForm(appToForm(response.app));
-        toast.success('تم حفظ بيانات التطبيق.');
+        toast.success('App details saved.');
         onSaved(response.app, false);
       } else {
         const response = await api.createApp(payload);
         setForm(appToForm(response.app));
-        toast.success('أُنشئ التطبيق كمسودة. ارفع الأيقونة وملف IPA ثم انشره.');
+        toast.success('App created as a draft. Upload the icon and IPA file, then publish it.');
         onSaved(response.app, true);
       }
     } catch (err) {
@@ -148,9 +149,9 @@ export function AppDetailsForm({
         <div>
           <h3>
             <Icon name="fileText" size={18} />
-            {app ? 'بيانات التطبيق' : 'بيانات التطبيق الجديد'}
+            {app ? 'App details' : 'New app details'}
           </h3>
-          <p>تظهر هذه البيانات في صفحة التطبيق داخل المتجر ومغذيات التثبيت.</p>
+          <p>These details appear on the app page in the store and in installation feeds.</p>
         </div>
       </div>
 
@@ -173,13 +174,13 @@ export function AppDetailsForm({
 
         <div className="form-grid">
           <div className="field">
-            <label className="field-label" htmlFor="app-name">اسم التطبيق (بالعربية) *</label>
+            <label className="field-label" htmlFor="app-name">App name (Arabic) *</label>
             <input
               id="app-name"
               className="input"
               value={form.name}
               onChange={(event) => set('name', event.target.value)}
-              placeholder="مثال: مفكّرة لودا"
+              placeholder="e.g. Loda Notes"
               maxLength={120}
               required
               disabled={busy}
@@ -187,7 +188,7 @@ export function AppDetailsForm({
           </div>
           <div className="field">
             <label className="field-label" htmlFor="app-name-en">
-              الاسم بالإنجليزية <span className="optional">اختياري</span>
+              Name (English) <span className="optional">Optional</span>
             </label>
             <input
               id="app-name-en"
@@ -200,7 +201,7 @@ export function AppDetailsForm({
             />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="app-slug">المعرّف القصير (Slug) *</label>
+            <label className="field-label" htmlFor="app-slug">Slug *</label>
             <input
               id="app-slug"
               className="input input-ltr mono"
@@ -212,10 +213,10 @@ export function AppDetailsForm({
               required
               disabled={busy}
             />
-            <span className="field-hint">أحرف لاتينية صغيرة وأرقام وشرطات فقط. يُستخدم في رابط الصفحة وروابط التنزيل.</span>
+            <span className="field-hint">Lowercase letters, numbers, and hyphens only. Used in the app URL and download links.</span>
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="app-bundle">معرّف الحزمة (Bundle ID) *</label>
+            <label className="field-label" htmlFor="app-bundle">Bundle ID *</label>
             <input
               id="app-bundle"
               className="input input-ltr mono"
@@ -226,23 +227,23 @@ export function AppDetailsForm({
               required
               disabled={busy}
             />
-            <span className="field-hint">يجب أن يطابق CFBundleIdentifier داخل ملف IPA المرفوع.</span>
+            <span className="field-hint">Must match CFBundleIdentifier inside the uploaded IPA.</span>
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="app-developer">اسم المطوّر أو الجهة الناشرة *</label>
+            <label className="field-label" htmlFor="app-developer">Developer or publisher name *</label>
             <input
               id="app-developer"
               className="input"
               value={form.developerName}
               onChange={(event) => set('developerName', event.target.value)}
-              placeholder="فريق لودا"
+              placeholder="Loda Team"
               maxLength={120}
               required
               disabled={busy}
             />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="app-category">التصنيف</label>
+            <label className="field-label" htmlFor="app-category">Category</label>
             <select
               id="app-category"
               className="select"
@@ -250,31 +251,31 @@ export function AppDetailsForm({
               onChange={(event) => set('categoryId', event.target.value)}
               disabled={busy}
             >
-              <option value="">بدون تصنيف</option>
+              <option value="">No category</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.nameAr}
+                  {categoryLabel(category.nameAr, category.nameEn)}
                 </option>
               ))}
             </select>
           </div>
           <div className="field span-2">
             <label className="field-label" htmlFor="app-subtitle">
-              الوصف المختصر <span className="optional">اختياري</span>
+              Short description <span className="optional">Optional</span>
             </label>
             <input
               id="app-subtitle"
               className="input"
               value={form.subtitle}
               onChange={(event) => set('subtitle', event.target.value)}
-              placeholder="سطر واحد يوضّح فائدة التطبيق"
+              placeholder="A one-line summary of what the app does"
               maxLength={220}
               disabled={busy}
             />
           </div>
           <div className="field span-2">
             <label className="field-label" htmlFor="app-description">
-              الوصف الكامل <span className="optional">اختياري</span>
+              Full description <span className="optional">Optional</span>
             </label>
             <textarea
               id="app-description"
@@ -282,20 +283,20 @@ export function AppDetailsForm({
               rows={6}
               value={form.description}
               onChange={(event) => set('description', event.target.value)}
-              placeholder="اشرح مزايا التطبيق وما يميّزه، دون مبالغات أو وعود غير حقيقية."
+              placeholder="Describe the app's features and what makes it stand out, without exaggeration or false promises."
               maxLength={12000}
               disabled={busy}
             />
-            <span className="field-hint">حتى 12000 حرف. يُعرض كما هو مع الحفاظ على فواصل الأسطر.</span>
+            <span className="field-hint">Up to 12,000 characters. Displayed as-is with line breaks preserved.</span>
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="app-color">لون الهوية</label>
+            <label className="field-label" htmlFor="app-color">Accent color</label>
             <div className="row" style={{ gap: 8 }}>
               <input
                 id="app-color"
                 type="color"
-                aria-label="اختيار لون الهوية"
+                aria-label="Choose accent color"
                 value={colorValid ? form.tintColor : '#F5B942'}
                 onChange={(event) => set('tintColor', event.target.value.toUpperCase())}
                 disabled={busy}
@@ -307,14 +308,14 @@ export function AppDetailsForm({
                 onChange={(event) => set('tintColor', event.target.value)}
                 placeholder="#F5B942"
                 maxLength={7}
-                aria-label="قيمة لون الهوية"
+                aria-label="Accent color value"
                 disabled={busy}
               />
             </div>
-            <span className="field-hint">يُستخدم في تدرّج بطاقة التطبيق عند غياب الأيقونة.</span>
+            <span className="field-hint">Used for the app card gradient when no icon is uploaded.</span>
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="app-rank">ترتيب التمييز</label>
+            <label className="field-label" htmlFor="app-rank">Featured rank</label>
             <input
               id="app-rank"
               className="input input-ltr"
@@ -326,7 +327,7 @@ export function AppDetailsForm({
               onChange={(event) => set('featuredRank', event.target.value)}
               disabled={busy}
             />
-            <span className="field-hint">أصغر رقم يظهر أولًا بين التطبيقات المميّزة.</span>
+            <span className="field-hint">Lower numbers appear first among featured apps.</span>
           </div>
 
           <div className="field span-2">
@@ -338,14 +339,14 @@ export function AppDetailsForm({
                 disabled={busy}
               />
               <span>
-                <strong>تطبيق مميّز</strong> — يظهر في قسم «تطبيقات مميّزة» بالصفحة الرئيسية.
+                <strong>Featured app</strong> — appears in the "Featured Apps" section on the home page.
               </span>
             </label>
           </div>
 
           <div className="field span-2">
             <label className="field-label" htmlFor="app-source">
-              رابط المصدر الرسمي <span className="optional">اختياري</span>
+              Official source URL <span className="optional">Optional</span>
             </label>
             <input
               id="app-source"
@@ -357,12 +358,12 @@ export function AppDetailsForm({
               maxLength={2048}
               disabled={busy}
             />
-            <span className="field-hint">رابط HTTPS لموقع المطوّر أو صفحة التطبيق الرسمية (ليس رابط ملف IPA).</span>
+            <span className="field-hint">HTTPS link to the developer's site or the official app page (not an IPA download link).</span>
           </div>
 
           <div className="field span-2">
             <label className="field-label" htmlFor="app-license">
-              الترخيص وإذن التوزيع <span className="optional">موصى به</span>
+              License & distribution permission <span className="optional">Recommended</span>
             </label>
             <textarea
               id="app-license"
@@ -370,12 +371,13 @@ export function AppDetailsForm({
               rows={3}
               value={form.licenseNote}
               onChange={(event) => set('licenseNote', event.target.value)}
-              placeholder="مثال: تطبيق مفتوح المصدر برخصة MIT — النشر بإذن المطوّر."
+              placeholder="e.g. Open-source app under the MIT license — published with the developer's permission."
               maxLength={2000}
               disabled={busy}
             />
             <span className="field-hint">
-              يظهر للزوّار في صفحة التطبيق. لا تنشر أي تطبيق لا تملك ترخيص إعادة توزيعه أو إذنًا صريحًا من صاحب الحقوق.
+              Shown to visitors on the app page. Do not publish any app without redistribution rights or explicit permission
+              from the rights holder.
             </span>
           </div>
         </div>
@@ -383,11 +385,11 @@ export function AppDetailsForm({
 
       <div className="panel-foot">
         <span className="field-hint">
-          {app ? 'تُسجَّل التعديلات في سجل التدقيق الإداري.' : 'يُنشأ التطبيق كمسودة ولا يظهر في المتجر حتى النشر.'}
+          {app ? 'Changes are recorded in the admin audit log.' : 'The app is created as a draft and will not appear in the store until published.'}
         </span>
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? <Spinner size="sm" /> : <Icon name="check" size={17} />}
-          {busy ? 'جارٍ الحفظ…' : app ? 'حفظ التعديلات' : 'إنشاء التطبيق'}
+          {busy ? 'Saving…' : app ? 'Save changes' : 'Create app'}
         </button>
       </div>
     </form>

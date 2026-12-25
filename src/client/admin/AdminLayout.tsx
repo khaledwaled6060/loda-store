@@ -9,39 +9,39 @@ const NAV_GROUPS: {
   items: { to: string; label: string; icon: IconName; end?: boolean; ownerOnly?: boolean }[];
 }[] = [
   {
-    label: 'المتجر',
+    label: 'Store',
     items: [
-      { to: '/admin', label: 'نظرة عامة', icon: 'home', end: true },
-      { to: '/admin/apps', label: 'التطبيقات', icon: 'package' },
-      { to: '/admin/categories', label: 'التصنيفات', icon: 'folder' },
-      { to: '/admin/analytics', label: 'التحليلات', icon: 'chart' },
+      { to: '/admin', label: 'Overview', icon: 'home', end: true },
+      { to: '/admin/apps', label: 'Apps', icon: 'package' },
+      { to: '/admin/categories', label: 'Categories', icon: 'folder' },
+      { to: '/admin/analytics', label: 'Analytics', icon: 'chart' },
     ],
   },
   {
-    label: 'التشغيل',
+    label: 'Operations',
     items: [
-      { to: '/admin/backups', label: 'النسخ الاحتياطي', icon: 'archive', ownerOnly: true },
-      { to: '/admin/audit', label: 'سجل النشاط', icon: 'fileText' },
-      { to: '/admin/settings', label: 'إعدادات الموقع', icon: 'settings', ownerOnly: true },
-      { to: '/admin/users', label: 'المستخدمون والصلاحيات', icon: 'shield', ownerOnly: true },
-      { to: '/admin/system', label: 'حالة النظام', icon: 'activity' },
+      { to: '/admin/backups', label: 'Backups', icon: 'archive', ownerOnly: true },
+      { to: '/admin/audit', label: 'Audit Log', icon: 'fileText' },
+      { to: '/admin/settings', label: 'Settings', icon: 'settings', ownerOnly: true },
+      { to: '/admin/users', label: 'Users & Roles', icon: 'shield', ownerOnly: true },
+      { to: '/admin/system', label: 'System', icon: 'activity' },
     ],
   },
 ];
 
 function pageTitle(pathname: string): string {
-  if (pathname === '/admin') return 'نظرة عامة';
-  if (pathname === '/admin/apps') return 'التطبيقات';
-  if (pathname === '/admin/apps/new') return 'إضافة تطبيق';
-  if (pathname.startsWith('/admin/apps/')) return 'تعديل التطبيق';
-  if (pathname.startsWith('/admin/categories')) return 'التصنيفات';
-  if (pathname.startsWith('/admin/analytics')) return 'التحليلات';
-  if (pathname.startsWith('/admin/backups')) return 'النسخ الاحتياطي';
-  if (pathname.startsWith('/admin/audit')) return 'سجل النشاط';
-  if (pathname.startsWith('/admin/settings')) return 'إعدادات الموقع';
-  if (pathname.startsWith('/admin/users')) return 'المستخدمون والصلاحيات';
-  if (pathname.startsWith('/admin/system')) return 'حالة النظام';
-  return 'لوحة الإدارة';
+  if (pathname === '/admin') return 'Overview';
+  if (pathname === '/admin/apps') return 'Apps';
+  if (pathname === '/admin/apps/new') return 'Add App';
+  if (pathname.startsWith('/admin/apps/')) return 'Edit App';
+  if (pathname.startsWith('/admin/categories')) return 'Categories';
+  if (pathname.startsWith('/admin/analytics')) return 'Analytics';
+  if (pathname.startsWith('/admin/backups')) return 'Backups';
+  if (pathname.startsWith('/admin/audit')) return 'Audit Log';
+  if (pathname.startsWith('/admin/settings')) return 'Settings';
+  if (pathname.startsWith('/admin/users')) return 'Users & Roles';
+  if (pathname.startsWith('/admin/system')) return 'System';
+  return 'Admin';
 }
 
 export function AdminLayout() {
@@ -68,7 +68,7 @@ export function AdminLayout() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-        <LoadingBlock label="جارٍ التحقق من جلسة الإدارة…" />
+        <LoadingBlock label="Checking admin session…" />
       </div>
     );
   }
@@ -86,16 +86,16 @@ export function AdminLayout() {
 
   return (
     <div className="admin-shell">
-      <aside id="admin-sidebar" className={`admin-sidebar${open ? ' is-open' : ''}`} aria-label="قائمة الإدارة">
+      <aside id="admin-sidebar" className={`admin-sidebar${open ? ' is-open' : ''}`} aria-label="Admin sidebar">
         <Link to="/admin" className="brand">
           <img className="brand-mark" src="/assets/loda-icon.png" alt="" width={42} height={42} />
           <span className="brand-text">
-            <span className="brand-name">{meta?.siteName ?? 'متجر لودا'}</span>
-            <span className="brand-sub">لوحة الإدارة</span>
+            <span className="brand-name">{meta?.siteName ?? 'Loda Store'}</span>
+            <span className="brand-sub">Admin</span>
           </span>
         </Link>
 
-        <nav className="admin-nav" aria-label="أقسام لوحة الإدارة">
+        <nav className="admin-nav" aria-label="Admin sections">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
               <div className="admin-nav-label">{group.label}</div>
@@ -123,27 +123,27 @@ export function AdminLayout() {
             </span>
             <div className="grow" style={{ minWidth: 0 }}>
               <strong title={admin.email}>{admin.email}</strong>
-              <span>مشرف المتجر · {admin.role === 'owner' ? 'مالك' : admin.role === 'editor' ? 'محرّر' : 'مشاهد'}</span>
+              <span>Store Admin · {admin.role === 'owner' ? 'Owner' : admin.role === 'editor' ? 'Editor' : 'Viewer'}</span>
             </div>
           </div>
           <div className="row gap-sm">
             <Link to="/" className="btn btn-ghost btn-sm grow">
               <Icon name="external" size={15} />
-              عرض المتجر
+              View Store
             </Link>
             <button
               type="button"
               className="icon-btn"
               onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
-              title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
             >
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
             </button>
           </div>
           <button type="button" className="btn btn-danger btn-sm" onClick={() => void onLogout()}>
             <Icon name="logout" size={15} />
-            تسجيل الخروج
+            Sign out
           </button>
         </div>
       </aside>
@@ -156,7 +156,7 @@ export function AdminLayout() {
             type="button"
             className="icon-btn admin-menu-toggle"
             onClick={() => setOpen((value) => !value)}
-            aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             aria-controls="admin-sidebar"
           >
@@ -164,12 +164,12 @@ export function AdminLayout() {
           </button>
           <div className="grow">
             <h1>{title}</h1>
-            <div className="topbar-sub">إدارة كتالوج لودا، الإصدارات، الإحصاءات والنسخ الاحتياطي</div>
+            <div className="topbar-sub">Manage the Loda Store catalog, versions, analytics, and backups</div>
           </div>
           <div className="admin-topbar-actions">
             <Link to="/admin/apps/new" className="btn btn-primary btn-sm">
               <Icon name="plus" size={16} />
-              تطبيق جديد
+              New App
             </Link>
           </div>
         </header>

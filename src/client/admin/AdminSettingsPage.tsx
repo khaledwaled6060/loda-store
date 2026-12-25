@@ -19,41 +19,41 @@ interface FieldDef {
 }
 
 const HERO_FIELDS: FieldDef[] = [
-  { key: 'siteName', label: 'اسم المتجر (بالعربية) *', hint: 'يظهر في الترويسة والعنوان وبيانات المغذيات.', max: 120 },
-  { key: 'siteNameEn', label: 'اسم المتجر (بالإنجليزية)', hint: 'اختياري — يُستخدم في بيانات المغذيات والـ Master JSON.', max: 120, ltr: true },
-  { key: 'tagline', label: 'الشعار الرئيسي', hint: 'يبقى قصيرًا وجذّابًا. يُقسَّم عند الفاصلة العربية «،» ليُبرز الجزء الثاني بلون مميّز.', max: 240 },
-  { key: 'heroEyebrow', label: 'نص تمهيدي فوق العنوان', hint: 'سطر صغير يظهر فوق العنوان الرئيسي في الصفحة الرئيسية.', max: 160 },
+  { key: 'siteName', label: 'Store name (Arabic) *', hint: 'Shown in the header, page title, and feed metadata.', max: 120 },
+  { key: 'siteNameEn', label: 'Store name (English)', hint: 'Optional — used in feed metadata and Master JSON.', max: 120, ltr: true },
+  { key: 'tagline', label: 'Tagline', hint: 'Keep it short and catchy. Split on the Arabic comma to highlight the second part in an accent color.', max: 240 },
+  { key: 'heroEyebrow', label: 'Eyebrow text', hint: 'A short line shown above the main headline on the home page.', max: 160 },
 ];
 
 const TEXT_FIELDS: FieldDef[] = [
   {
     key: 'description',
-    label: 'وصف المتجر',
-    hint: 'يظهر في الصفحة الرئيسية وفي وصف المغذيات وبيانات SEO.',
+    label: 'Store description',
+    hint: 'Shown on the home page, in feed descriptions, and in SEO metadata.',
     max: 4000,
     multiline: true,
     rows: 3,
   },
   {
     key: 'legalNotice',
-    label: 'الإشعار القانوني المختصر',
-    hint: 'يظهر في الصفحة الرئيسية وتذييل الصفحات. وضّح سياسة المحتوى المصرّح به فقط.',
+    label: 'Short legal notice',
+    hint: 'Shown on the home page and page footer. State clearly that only authorized content is hosted.',
     max: 6000,
     multiline: true,
     rows: 3,
   },
   {
     key: 'sourcePolicy',
-    label: 'سياسة المصادر والمحتوى',
-    hint: 'تظهر في صفحة السياسة وصفحة التطبيق. اذكر بوضوح أن المتجر لا يستضيف نسخًا مقرصنة أو معدّلة دون تصريح.',
+    label: 'Source & content policy',
+    hint: 'Shown on the policy page and app pages. State clearly that the store does not host pirated or modified apps without permission.',
     max: 4000,
     multiline: true,
     rows: 4,
   },
   {
     key: 'compatibilityNotice',
-    label: 'ملاحظة التوافق والتثبيت',
-    hint: 'تظهر في صفحة التطبيق والمغذيات لشرح اعتماد التوافق على نظام الجهاز وأداة التثبيت وشهادة التوقيع.',
+    label: 'Compatibility & installation notice',
+    hint: 'Shown on app pages and feeds to explain that compatibility depends on the device OS, installation tool, and signing certificate.',
     max: 4000,
     multiline: true,
     rows: 4,
@@ -65,7 +65,7 @@ function toDraft(settings: SiteSettings): SiteSettings {
 }
 
 export function AdminSettingsPage() {
-  useTitle('إعدادات الموقع | لوحة إدارة لودا');
+  useTitle('Settings | Loda Store Admin');
   const toast = useToast();
   const { refresh: refreshMeta } = useMeta();
   const result = useAsync(() => api.getSettings(), []);
@@ -93,7 +93,7 @@ export function AdminSettingsPage() {
     setError('');
     setDetails([]);
     if (!form.siteName.trim()) {
-      setError('اسم المتجر مطلوب.');
+      setError('Store name is required.');
       return;
     }
     if (form.contactUrl.trim()) {
@@ -101,7 +101,7 @@ export function AdminSettingsPage() {
         const url = new URL(form.contactUrl.trim());
         if (url.protocol !== 'https:') throw new Error('protocol');
       } catch {
-        setError('رابط التواصل يجب أن يكون عنوان HTTPS صالحًا (أو اتركه فارغًا).');
+        setError('Contact link must be a valid HTTPS URL (or leave it blank).');
         return;
       }
     }
@@ -122,7 +122,7 @@ export function AdminSettingsPage() {
       setForm(toDraft(response.settings));
       setUpdatedAt(response.updatedAt);
       refreshMeta();
-      toast.success('حُفظت إعدادات الموقع وظهرت التغييرات في الواجهة والمغذيات.');
+      toast.success('Site settings saved. Changes are live in the store and feeds.');
     } catch (err) {
       setError(errorMessage(err));
       setDetails(err instanceof ApiError && err.details ? err.details : []);
@@ -139,7 +139,7 @@ export function AdminSettingsPage() {
     setDetails([]);
   };
 
-  if (result.loading && !result.data) return <LoadingBlock label="جارٍ تحميل إعدادات الموقع…" />;
+  if (result.loading && !result.data) return <LoadingBlock label="Loading site settings…" />;
   if (result.error && !result.data) return <ErrorBlock message={result.error} onRetry={result.reload} />;
   if (!form) return null;
 
@@ -175,7 +175,7 @@ export function AdminSettingsPage() {
           />
         )}
         <span className="field-hint">
-          {field.hint} — {value.length} / {field.max} حرف
+          {field.hint} — {value.length} / {field.max} characters
         </span>
       </div>
     );
@@ -185,15 +185,15 @@ export function AdminSettingsPage() {
     <form onSubmit={submit} noValidate>
       <div className="admin-page-head">
         <div>
-          <h2>إعدادات الموقع</h2>
+          <h2>Settings</h2>
           <p>
-            تحكّم في نصوص الواجهة العامة والإشعارات القانونية. تُطبَّق التغييرات فورًا على المتجر والمغذيات دون إعادة نشر.
+            Control public-facing text and legal notices. Changes apply immediately to the store and feeds without redeploying.
           </p>
         </div>
         <div className="row">
           <Link to="/" target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
             <Icon name="eye" size={15} />
-            معاينة المتجر
+            Preview Store
           </Link>
         </div>
       </div>
@@ -219,9 +219,9 @@ export function AdminSettingsPage() {
           <div>
             <h3>
               <Icon name="home" size={18} />
-              الهوية والعنوان الرئيسي
+              Identity & headline
             </h3>
-            <p>النصوص التي تظهر في أعلى الصفحة الرئيسية والمغذيات.</p>
+            <p>Text shown at the top of the home page and in feeds.</p>
           </div>
         </div>
         <div className="panel-body">
@@ -234,9 +234,9 @@ export function AdminSettingsPage() {
           <div>
             <h3>
               <Icon name="fileText" size={18} />
-              النصوص التعريفية والسياسات
+              Descriptions & policies
             </h3>
-            <p>تظهر في الصفحة الرئيسية وصفحات التطبيقات وصفحة السياسة والمغذيات.</p>
+            <p>Shown on the home page, app pages, policy page, and feeds.</p>
           </div>
         </div>
         <div className="panel-body">
@@ -249,15 +249,15 @@ export function AdminSettingsPage() {
           <div>
             <h3>
               <Icon name="mail" size={18} />
-              التواصل
+              Contact
             </h3>
-            <p>قناة التواصل المعتمدة لطلبات النشر والإبلاغ عن المحتوى.</p>
+            <p>Official contact channel for publishing requests and content reports.</p>
           </div>
         </div>
         <div className="panel-body">
           <div className="field">
             <label className="field-label" htmlFor="setting-contactUrl">
-              رابط التواصل <span className="optional">اختياري</span>
+              Contact link <span className="optional">Optional</span>
             </label>
             <input
               id="setting-contactUrl"
@@ -271,23 +271,23 @@ export function AdminSettingsPage() {
               disabled={busy}
             />
             <span className="field-hint">
-              يجب أن يبدأ بـ https://. يمكن أن يكون قناة تيليجرام أو نموذج تواصل أو صفحة «اتصل بنا». اتركه فارغًا لإخفاء زر
-              التواصل من الواجهة.
+              Must start with https://. Can be a Telegram channel, contact form, or "Contact us" page. Leave blank to hide the
+              contact button from the UI.
             </span>
           </div>
         </div>
         <div className="panel-foot">
           <span className="field-hint">
-            {updatedAt ? `آخر تحديث للإعدادات: ${formatDateTime(updatedAt)}` : 'لم تُحدَّث الإعدادات بعد — القيم الحالية هي الافتراضية.'}
+            {updatedAt ? `Last updated: ${formatDateTime(updatedAt)}` : 'Settings have not been updated yet — current values are the defaults.'}
           </span>
           <div className="row">
             <button type="button" className="btn btn-ghost" onClick={reset} disabled={busy || !dirty}>
               <Icon name="refresh" size={16} />
-              استعادة القيم المحفوظة
+              Reset to saved values
             </button>
             <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>
               {busy ? <Spinner size="sm" /> : <Icon name="check" size={17} />}
-              {busy ? 'جارٍ الحفظ…' : 'حفظ الإعدادات'}
+              {busy ? 'Saving…' : 'Save settings'}
             </button>
           </div>
         </div>
@@ -296,10 +296,10 @@ export function AdminSettingsPage() {
       <div className="notice-box" style={{ marginTop: 20 }}>
         <Icon name="info" size={18} />
         <div>
-          <strong>ملاحظات:</strong> الإعدادات تُخزَّن في جدول <span className="mono ltr">settings</span> داخل D1 وتُسجَّل في
-          سجل التدقيق. روابط المغذيات تُبنى تلقائيًا من نطاق المتجر ولا تحتاج إلى إعداد يدوي. لتحديد نطاق عام مختلف أو نطاق
-          CDN مخصّص، استخدم متغيّرات البيئة <span className="mono ltr">LODA_PUBLIC_URL</span> و{' '}
-          <span className="mono ltr">LODA_CDN_DOMAIN</span> في إعدادات Worker.
+          <strong>Notes:</strong> Settings are stored in the <span className="mono ltr">settings</span> table in D1 and recorded
+          in the audit log. Feed URLs are built automatically from the store domain and need no manual setup. To set a different
+          public domain or a custom CDN domain, use the <span className="mono ltr">LODA_PUBLIC_URL</span> and{' '}
+          <span className="mono ltr">LODA_CDN_DOMAIN</span> environment variables in your Worker settings.
         </div>
       </div>
     </form>

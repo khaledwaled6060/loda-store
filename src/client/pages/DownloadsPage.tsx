@@ -7,13 +7,13 @@ import { formatBytes, formatDateTime } from '../../shared/format';
 import { useMeta, useTitle } from '../state';
 
 const STATUS_LABEL: Record<DownloadRecord['status'], string> = {
-  queued: 'قيد التجهيز',
-  downloading: 'جارٍ التنزيل',
-  paused: 'متوقف مؤقتًا',
-  verifying: 'جارٍ التحقق',
-  completed: 'مكتمل ومُتحقَّق',
-  native: 'موكَّل للمتصفح',
-  error: 'فشل',
+  queued: 'Queued',
+  downloading: 'Downloading',
+  paused: 'Paused',
+  verifying: 'Verifying',
+  completed: 'Completed & verified',
+  native: 'Handled by browser',
+  error: 'Failed',
 };
 
 function statusTone(status: DownloadRecord['status']): string {
@@ -25,7 +25,7 @@ function statusTone(status: DownloadRecord['status']): string {
 
 export function DownloadsPage() {
   const { meta } = useMeta();
-  useTitle(`سجل التنزيلات | ${meta?.siteName ?? 'متجر لودا'}`);
+  useTitle(`Downloads | ${meta?.siteName ?? 'Loda Store'}`);
   const records = useDownloadRecords();
   const totalBytes = records.reduce((sum, item) => sum + Math.max(item.downloadedBytes, 0), 0);
   const completed = records.filter((item) => item.status === 'completed' || item.status === 'native').length;
@@ -34,36 +34,36 @@ export function DownloadsPage() {
   return (
     <div className="container">
       <div className="page-head">
-        <span className="eyebrow">مدير التنزيلات</span>
-        <h1>سجل التنزيلات</h1>
+        <span className="eyebrow">Download manager</span>
+        <h1>Downloads</h1>
         <p>
-          تابع تنزيلات IPA من هذه الصفحة مع السرعة والوقت المتبقي والتحقق من بصمة SHA-256. التنزيل لا يعني التثبيت؛
-          تُثبَّت الحزم عبر AltStore أو SideStore أو Feather أو ESign.
+          Track IPA downloads here with speed, time remaining, and SHA-256 verification. Downloading does not install the app;
+          install packages through AltStore, SideStore, Feather, or ESign.
         </p>
       </div>
 
       <div className="download-summary">
         <div className="card">
           <strong>{records.length}</strong>
-          <span>إجمالي السجلات</span>
+          <span>Total records</span>
         </div>
         <div className="card">
           <strong>{completed}</strong>
-          <span>تنزيلات مكتملة</span>
+          <span>Completed downloads</span>
         </div>
         <div className="card">
           <strong>{active}</strong>
-          <span>نشطة أو متوقفة</span>
+          <span>Active or paused</span>
         </div>
         <div className="card">
           <strong>{formatBytes(totalBytes)}</strong>
-          <span>حجم البيانات المنقولة في هذه الجلسة</span>
+          <span>Data transferred this session</span>
         </div>
       </div>
 
       {records.length > 0 ? (
         <div className="row-between" style={{ marginBottom: 14 }}>
-          <span className="field-hint">تُحفظ السجلات محليًا على جهازك فقط ولا تُرسل إلى الخادم.</span>
+          <span className="field-hint">Records are stored locally on your device only and are never sent to the server.</span>
           {completed > 0 ? (
             <button
               type="button"
@@ -71,7 +71,7 @@ export function DownloadsPage() {
               onClick={() => void downloadManager.clearCompleted()}
             >
               <Icon name="trash" size={15} />
-              مسح المكتملة
+              Clear completed
             </button>
           ) : null}
         </div>
@@ -80,9 +80,9 @@ export function DownloadsPage() {
       {records.length === 0 ? (
         <EmptyState
           icon="download"
-          title="لا توجد تنزيلات بعد"
-          description="عند تنزيل تطبيق من المتجر سيظهر هنا تقدّم التنزيل والسرعة والتحقق من البصمة."
-          action={<Link to="/apps" className="btn btn-primary">تصفّح التطبيقات</Link>}
+          title="No downloads yet"
+          description="When you download an app from the store, its progress, speed, and hash verification will appear here."
+          action={<Link to="/apps" className="btn btn-primary">Browse Apps</Link>}
         />
       ) : (
         <div className="stack" style={{ gap: 12 }}>
@@ -97,14 +97,14 @@ export function DownloadsPage() {
                     {record.verified === true ? (
                       <span className="badge badge-mint">
                         <Icon name="shieldCheck" size={12} />
-                        SHA-256 مطابقة
+                        SHA-256 matched
                       </span>
                     ) : null}
                   </div>
                   <small>
                     {formatTransferBytes(record.downloadedBytes, record.sizeBytes)}
                     {record.status === 'downloading' && record.speedBps > 0
-                      ? ` · ${formatSpeed(record.speedBps)}${record.etaSeconds !== null ? ` · متبقي ${formatEta(record.etaSeconds)}` : ''}`
+                      ? ` · ${formatSpeed(record.speedBps)}${record.etaSeconds !== null ? ` · ${formatEta(record.etaSeconds)} left` : ''}`
                       : ''}
                     {` · ${formatDateTime(record.updatedAt)}`}
                   </small>
@@ -121,29 +121,29 @@ export function DownloadsPage() {
                   {record.status === 'downloading' ? (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => downloadManager.pause(record.path)}>
                       <Icon name="pause" size={14} />
-                      إيقاف مؤقت
+                      Pause
                     </button>
                   ) : null}
                   {record.status === 'paused' ? (
                     <button type="button" className="btn btn-soft btn-sm" onClick={() => downloadManager.resume(record.path)}>
                       <Icon name="refresh" size={14} />
-                      استئناف
+                      Resume
                     </button>
                   ) : null}
                   {record.status === 'error' ? (
                     <button type="button" className="btn btn-soft btn-sm" onClick={() => downloadManager.retry(record.path)}>
                       <Icon name="refresh" size={14} />
-                      إعادة المحاولة
+                      Retry
                     </button>
                   ) : null}
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={() => void downloadManager.remove(record.path)}
-                    aria-label={`حذف ${record.fileName} من السجل`}
+                    aria-label={`Remove ${record.fileName} from history`}
                   >
                     <Icon name="trash" size={14} />
-                    حذف
+                    Remove
                   </button>
                 </div>
               </article>

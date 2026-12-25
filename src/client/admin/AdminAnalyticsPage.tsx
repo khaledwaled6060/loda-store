@@ -8,18 +8,18 @@ import { formatArabicDate, formatDateTime, formatNumber } from '../../shared/for
 import { useAsync, useTitle } from '../state';
 
 const RANGES = [
-  { days: 7, label: '7 أيام' },
-  { days: 14, label: '14 يومًا' },
-  { days: 30, label: '30 يومًا' },
-  { days: 90, label: '90 يومًا' },
+  { days: 7, label: '7 days' },
+  { days: 14, label: '14 days' },
+  { days: 30, label: '30 days' },
+  { days: 90, label: '90 days' },
 ];
 
 export function AdminAnalyticsPage() {
-  useTitle('التحليلات | لوحة إدارة لودا');
+  useTitle('Analytics | Loda Store Admin');
   const [days, setDays] = useState(30);
   const result = useAsync(() => api.analytics(days), [days]);
 
-  if (result.loading && !result.data) return <LoadingBlock label="جارٍ تحميل التحليلات…" />;
+  if (result.loading && !result.data) return <LoadingBlock label="Loading analytics…" />;
   if (result.error && !result.data) return <ErrorBlock message={result.error} onRetry={result.reload} />;
   if (!result.data) return null;
 
@@ -33,11 +33,11 @@ export function AdminAnalyticsPage() {
     <>
       <div className="admin-page-head">
         <div>
-          <h2>التحليلات</h2>
-          <p>تنزيلات التطبيقات والإصدارات حسب اليوم والبلد خلال الفترة المحددة. تُحتسب التنزيلات عند بدء تحميل الملف.</p>
+          <h2>Analytics</h2>
+          <p>App and version downloads by day and country for the selected period. Downloads are counted when the file download starts.</p>
         </div>
         <div className="row">
-          <div className="section-tabs" role="group" aria-label="الفترة الزمنية">
+          <div className="section-tabs" role="group" aria-label="Time range">
             {RANGES.map((range) => (
               <button
                 key={range.days}
@@ -52,7 +52,7 @@ export function AdminAnalyticsPage() {
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={result.reload}>
             <Icon name="refresh" size={15} />
-            تحديث
+            Refresh
           </button>
         </div>
       </div>
@@ -63,9 +63,9 @@ export function AdminAnalyticsPage() {
             <Icon name="download" size={21} />
           </span>
           <div className="stat-body">
-            <span>تنزيلات آخر {rangeDays} يومًا</span>
+            <span>Downloads in the last {rangeDays} days</span>
             <strong>{formatNumber(totals.periodDownloads)}</strong>
-            <small>اليوم: {formatNumber(totals.downloadsToday)} تنزيل</small>
+            <small>Today: {formatNumber(totals.downloadsToday)} downloads</small>
           </div>
         </div>
         <div className="stat-card">
@@ -73,9 +73,9 @@ export function AdminAnalyticsPage() {
             <Icon name="trending" size={21} />
           </span>
           <div className="stat-body">
-            <span>إجمالي التنزيلات</span>
+            <span>Total downloads</span>
             <strong>{formatNumber(totals.downloads)}</strong>
-            <small>منذ إطلاق المتجر</small>
+            <small>Since the store launched</small>
           </div>
         </div>
         <div className="stat-card">
@@ -83,9 +83,9 @@ export function AdminAnalyticsPage() {
             <Icon name="package" size={21} />
           </span>
           <div className="stat-body">
-            <span>تطبيقات منشورة</span>
+            <span>Published apps</span>
             <strong>{formatNumber(totals.publishedApps)}</strong>
-            <small>من إجمالي {formatNumber(totals.apps)} تطبيق</small>
+            <small>of {formatNumber(totals.apps)} apps total</small>
           </div>
         </div>
         <div className="stat-card">
@@ -93,9 +93,9 @@ export function AdminAnalyticsPage() {
             <Icon name="layers" size={21} />
           </span>
           <div className="stat-body">
-            <span>إجمالي الإصدارات</span>
+            <span>Total versions</span>
             <strong>{formatNumber(totals.versions)}</strong>
-            <small>{formatNumber(totals.draftApps)} تطبيق مسودة</small>
+            <small>{formatNumber(totals.draftApps)} draft apps</small>
           </div>
         </div>
       </div>
@@ -105,24 +105,24 @@ export function AdminAnalyticsPage() {
           <div>
             <h3>
               <Icon name="chart" size={18} />
-              التنزيلات اليومية خلال {rangeDays} يومًا
+              Daily downloads over {rangeDays} days
             </h3>
-            <p>كل عمود يمثّل يومًا واحدًا بتوقيت UTC. الأعمدة الفارغة أيام بلا تنزيلات.</p>
+            <p>Each bar represents one day in UTC. Empty bars are days with no downloads.</p>
           </div>
           <span className="badge badge-gold">
-            ذروة الفترة: {formatNumber(totals.periodDownloads === 0 ? 0 : maxDaily)} تنزيل/يوم
+            Peak: {formatNumber(totals.periodDownloads === 0 ? 0 : maxDaily)} downloads/day
           </span>
         </div>
         <div className="panel-body">
           {totals.periodDownloads === 0 ? (
             <EmptyState
               icon="chart"
-              title="لا توجد تنزيلات في الفترة المحددة"
-              description="ستظهر هنا مخططات التنزيلات تلقائيًا بمجرد بدء الزوّار بتحميل التطبيقات المنشورة من المتجر أو المغذيات."
+              title="No downloads in the selected period"
+              description="Download charts appear here automatically as soon as visitors start downloading published apps from the store or feeds."
             />
           ) : (
             <>
-              <div className="chart" role="img" aria-label={`مخطط تنزيلات آخر ${rangeDays} يومًا`}>
+              <div className="chart" role="img" aria-label={`Downloads over the last ${rangeDays} days`}>
                 {daily.map((day) => (
                   <div
                     key={day.date}
@@ -130,7 +130,7 @@ export function AdminAnalyticsPage() {
                     style={{ height: `${Math.max(2, Math.round((day.downloads / maxDaily) * 100))}%` }}
                   >
                     <span>
-                      {formatArabicDate(day.date)}: {formatNumber(day.downloads)} تنزيل
+                      {formatArabicDate(day.date)}: {formatNumber(day.downloads)} downloads
                     </span>
                   </div>
                 ))}
@@ -151,14 +151,14 @@ export function AdminAnalyticsPage() {
             <div>
               <h3>
                 <Icon name="package" size={18} />
-                التطبيقات الأكثر تنزيلًا
+                Top apps
               </h3>
-              <p>إجمالي التنزيلات وتنزيلات الفترة المحددة</p>
+              <p>Total downloads and downloads in the selected period</p>
             </div>
           </div>
           <div className="panel-body">
             {topApps.length === 0 ? (
-              <EmptyState icon="package" title="لا توجد بيانات تنزيل بعد" description="أضف تطبيقًا منشورًا وابدأ بمشاركته." />
+              <EmptyState icon="package" title="No download data yet" description="Add a published app and start sharing it." />
             ) : (
               <div className="bar-list">
                 {topApps.map((app, index) => (
@@ -175,7 +175,7 @@ export function AdminAnalyticsPage() {
                         </div>
                       </div>
                       <span>
-                        <strong>{formatNumber(app.downloads)}</strong> إجمالي · {formatNumber(app.periodDownloads)} في الفترة
+                        <strong>{formatNumber(app.downloads)}</strong> total · {formatNumber(app.periodDownloads)} in period
                       </span>
                     </div>
                     <div className="bar-track">
@@ -196,21 +196,21 @@ export function AdminAnalyticsPage() {
             <div>
               <h3>
                 <Icon name="globe" size={18} />
-                التنزيلات حسب البلد
+                Downloads by country
               </h3>
-              <p>حسب رمز الدولة في ترويسة الشبكة (قد تكون غير معروفة خلف بعض الشبكات)</p>
+              <p>Based on the country code in the network header (may be unknown behind some networks)</p>
             </div>
           </div>
           <div className="panel-body">
             {countries.length === 0 ? (
-              <EmptyState icon="globe" title="لا توجد بيانات بلدان بعد" description="تُسجَّل الدولة تلقائيًا عند أول تنزيل." />
+              <EmptyState icon="globe" title="No country data yet" description="Country is recorded automatically on the first download." />
             ) : (
               <div className="bar-list">
                 {countries.map((item) => (
                   <div key={item.country} className="bar-item">
                     <div className="bar-item-head">
-                      <strong className="ltr">{item.country || 'غير معروف'}</strong>
-                      <span>{formatNumber(item.downloads)} تنزيل</span>
+                      <strong className="ltr">{item.country || 'Unknown'}</strong>
+                      <span>{formatNumber(item.downloads)} downloads</span>
                     </div>
                     <div className="bar-track">
                       <div
@@ -232,22 +232,22 @@ export function AdminAnalyticsPage() {
             <div>
               <h3>
                 <Icon name="layers" size={18} />
-                أكثر الإصدارات تنزيلًا
+                Top versions
               </h3>
-              <p>ترتيب الإصدارات حسب عدد التنزيلات الكلي</p>
+              <p>Versions ranked by total download count</p>
             </div>
           </div>
           <div className="panel-body flush">
             {topVersions.length === 0 ? (
-              <div className="table-empty">لا توجد إصدارات مسجّلة بعد.</div>
+              <div className="table-empty">No versions recorded yet.</div>
             ) : (
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>التطبيق</th>
-                      <th>الإصدار</th>
-                      <th>التنزيلات</th>
+                      <th>App</th>
+                      <th>Version</th>
+                      <th>Downloads</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -274,27 +274,27 @@ export function AdminAnalyticsPage() {
             <div>
               <h3>
                 <Icon name="clock" size={18} />
-                أحدث التنزيلات
+                Recent downloads
               </h3>
-              <p>آخر 20 عملية تنزيل مسجّلة</p>
+              <p>Last 20 recorded downloads</p>
             </div>
             <Link to="/admin/audit" className="btn btn-ghost btn-sm">
-              سجل النشاط
+              Audit Log
               <Icon name="arrowLeft" size={15} />
             </Link>
           </div>
           <div className="panel-body flush">
             {recent.length === 0 ? (
-              <div className="table-empty">لا توجد عمليات تنزيل مسجّلة بعد.</div>
+              <div className="table-empty">No downloads recorded yet.</div>
             ) : (
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>التطبيق</th>
-                      <th>الإصدار</th>
-                      <th>البلد</th>
-                      <th>الوقت</th>
+                      <th>App</th>
+                      <th>Version</th>
+                      <th>Country</th>
+                      <th>Time</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -304,7 +304,7 @@ export function AdminAnalyticsPage() {
                           <strong>{item.appName}</strong>
                         </td>
                         <td className="ltr">{item.version}</td>
-                        <td>{item.country || 'غير معروف'}</td>
+                        <td>{item.country || 'Unknown'}</td>
                         <td className="nowrap">{formatDateTime(item.createdAt)}</td>
                       </tr>
                     ))}

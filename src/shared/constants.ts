@@ -28,18 +28,18 @@ export const FEED_ALIASES: Record<string, keyof typeof FEED_PATHS> = {
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  siteName: 'متجر لودا',
+  siteName: 'Loda Store',
   siteNameEn: 'Loda',
-  tagline: 'تطبيقات iOS المصرّح بها، في مكان واحد أنيق.',
+  tagline: 'Authorized iOS apps, all in one refined place.',
   description:
-    'متجر لودا منصة عربية أولًا لاستعراض وتنزيل تطبيقات iOS المصرّح بها، مع مصادر جاهزة لـ AltStore وSideStore وFeather وESign.',
-  heroEyebrow: 'متجر عربي أولًا لتطبيقات iOS',
+    'Loda Store is a clean, English-first catalog for discovering and downloading authorized iOS apps, with ready-made sources for AltStore, SideStore, Feather, and ESign.',
+  heroEyebrow: 'A curated home for authorized iOS apps',
   legalNotice:
-    'يُنشر في متجر لودا فقط ما يملك ترخيصًا يسمح بإعادة التوزيع أو إذنًا صريحًا من صاحب الحقوق. جميع أسماء التطبيقات وشعاراتها ملك لمطوريها، والحقوق محفوظة لأصحابها.',
+    'Only apps with redistribution permission or explicit authorization from the rights holder are published on Loda Store. All app names and logos belong to their respective developers, and all rights are reserved by their owners.',
   compatibilityNotice:
-    'توافق التطبيق يعتمد على إصدار iOS لديك، وشهادة التوقيع، وأداة التثبيت الجانبي. راجع الحد الأدنى لنظام التشغيل المذكور في كل إصدار، وتُوقَّع الملفات محليًا على جهازك.',
+    'Compatibility depends on your iOS version, signing certificate, and sideloading tool. Check the minimum OS requirement listed on each release; IPAs are signed locally on your device.',
   sourcePolicy:
-    'لا يستضيف متجر لودا نسخًا مقرصنة أو معدّلة دون تصريح، ولا يولّد روابط لمصادر غير مشروعة. يُرفض أي ملف IPA لا يجتاز التحقق من البنية أو يحمل محتوى يخالف حقوق النشر. للإبلاغ عن محتوى أو طلب إزالة تواصل مع إدارة المتجر.',
+    'Loda Store does not host pirated, cracked, or modified apps without permission and does not generate links to unauthorized sources. Any IPA that fails structural validation or infringes copyright is rejected. To report content or request removal, contact the store administrator.',
   contactUrl: '',
 };
 

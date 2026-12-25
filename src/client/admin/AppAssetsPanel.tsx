@@ -52,18 +52,18 @@ export function AppAssetsPanel({
   const pickIcon = async (file: File | undefined) => {
     if (!file) return;
     if (!IMAGE_TYPES.includes(file.type)) {
-      toast.error('صيغة الأيقونة غير مدعومة. استخدم PNG أو JPEG أو WebP.');
+      toast.error('Unsupported icon format. Use PNG, JPEG, or WebP.');
       return;
     }
     if (file.size > MAX_ICON_BYTES) {
-      toast.error('حجم الأيقونة يتجاوز 3 ميجابايت. اختر ملفًا أصغر.');
+      toast.error('Icon exceeds 3 MB. Choose a smaller file.');
       return;
     }
     setIconBusy(true);
     try {
       const response = await api.uploadIcon(app.id, file);
       onAppChange(response.app);
-      toast.success(app.iconUrl ? 'تم استبدال أيقونة التطبيق.' : 'تم رفع أيقونة التطبيق.');
+      toast.success(app.iconUrl ? 'App icon replaced.' : 'App icon uploaded.');
     } catch (err) {
       toast.error(err);
     } finally {
@@ -75,15 +75,15 @@ export function AppAssetsPanel({
   const addScreenshot = async (event: FormEvent) => {
     event.preventDefault();
     if (!shotFile) {
-      toast.error('اختر ملف صورة أولًا.');
+      toast.error('Choose an image file first.');
       return;
     }
     if (!IMAGE_TYPES.includes(shotFile.type)) {
-      toast.error('صيغة الصورة غير مدعومة. استخدم PNG أو JPEG أو WebP.');
+      toast.error('Unsupported image format. Use PNG, JPEG, or WebP.');
       return;
     }
     if (shotFile.size <= 0 || shotFile.size > MAX_SHOT_BYTES) {
-      toast.error('حجم الصورة يجب أن يكون ضمن 10 ميجابايت.');
+      toast.error('Image must be 10 MB or smaller.');
       return;
     }
     setShotBusy(true);
@@ -91,7 +91,7 @@ export function AppAssetsPanel({
       const dims = await readImageSize(shotFile);
       const response = await api.uploadScreenshot(app.id, shotFile, shotCaption.trim(), dims.width, dims.height);
       onAppChange(response.app);
-      toast.success('أُضيفت لقطة الشاشة.');
+      toast.success('Screenshot added.');
       setShotFile(null);
       setShotCaption('');
       if (shotInputRef.current) shotInputRef.current.value = '';
@@ -112,7 +112,7 @@ export function AppAssetsPanel({
     try {
       const response = await api.reorderScreenshots(app.id, ids);
       onAppChange(response.app);
-      toast.success('تم تحديث ترتيب الصور.');
+      toast.success('Screenshot order updated.');
     } catch (err) {
       toast.error(err);
     } finally {
@@ -127,12 +127,12 @@ export function AppAssetsPanel({
       if (pending.kind === 'icon') {
         const response = await api.deleteIcon(app.id);
         onAppChange(response.app);
-        toast.success('حُذفت الأيقونة.');
+        toast.success('Icon deleted.');
       } else {
         await api.deleteScreenshot(pending.shot.id);
         const refreshed = await api.adminApp(app.id);
         onAppChange(refreshed.app);
-        toast.success('حُذفت لقطة الشاشة.');
+        toast.success('Screenshot deleted.');
       }
       setPending(null);
     } catch (err) {
@@ -150,17 +150,17 @@ export function AppAssetsPanel({
         <div>
           <h3>
             <Icon name="image" size={18} />
-            الأيقونة ولقطات الشاشة
+            Icon & screenshots
           </h3>
-          <p>تُخزَّن الأصول في Cloudflare R2 وتُقدَّم عبر مسارات المتجر.</p>
+          <p>Assets are stored in Cloudflare R2 and served via store paths.</p>
         </div>
-        <span className="badge badge-muted">{app.screenshots.length} / {MAX_SHOTS} لقطة</span>
+        <span className="badge badge-muted">{app.screenshots.length} / {MAX_SHOTS} screenshots</span>
       </div>
       <div className="panel-body stack" style={{ gap: 22 }}>
         <div>
           <div className="editor-section-title">
             <Icon name="star" size={17} />
-            أيقونة التطبيق
+            App icon
           </div>
           <div className="icon-editor">
             <AppIcon name={app.name} iconUrl={app.iconUrl} tintColor={app.tintColor} size={96} />
@@ -182,7 +182,7 @@ export function AppAssetsPanel({
                   onClick={() => iconInputRef.current?.click()}
                 >
                   {iconBusy ? <Spinner size="sm" /> : <Icon name="upload" size={15} />}
-                  {iconBusy ? 'جارٍ الرفع…' : app.iconUrl ? 'استبدال الأيقونة' : 'رفع أيقونة'}
+                  {iconBusy ? 'Uploading…' : app.iconUrl ? 'Replace icon' : 'Upload icon'}
                 </button>
                 {app.iconUrl ? (
                   <button
@@ -192,12 +192,12 @@ export function AppAssetsPanel({
                     onClick={() => setPending({ kind: 'icon' })}
                   >
                     <Icon name="trash" size={15} />
-                    حذف
+                    Delete
                   </button>
                 ) : null}
               </div>
               <span className="field-hint">
-                PNG أو JPEG أو WebP، بحد أقصى 3 ميجابايت. يُفضّل مربّعة بحجم 1024×1024 بكسل. الأيقونة مطلوبة لنشر التطبيق.
+                PNG, JPEG, or WebP, up to 3 MB. A 1024×1024 square is recommended. An icon is required to publish the app.
               </span>
             </div>
           </div>
@@ -208,12 +208,12 @@ export function AppAssetsPanel({
         <div className="stack" style={{ gap: 14 }}>
           <div className="editor-section-title" style={{ marginBottom: 0 }}>
             <Icon name="image" size={17} />
-            لقطات الشاشة
+            Screenshots
           </div>
 
           <form className="form-grid" onSubmit={addScreenshot} style={{ alignItems: 'end' }}>
             <div className="field">
-              <label className="field-label" htmlFor="shot-file">ملف الصورة</label>
+              <label className="field-label" htmlFor="shot-file">Image file</label>
               <input
                 ref={shotInputRef}
                 id="shot-file"
@@ -227,7 +227,7 @@ export function AppAssetsPanel({
             </div>
             <div className="field">
               <label className="field-label" htmlFor="shot-caption">
-                تعليق الصورة <span className="optional">اختياري</span>
+                Caption <span className="optional">Optional</span>
               </label>
               <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
                 <input
@@ -235,34 +235,34 @@ export function AppAssetsPanel({
                   className="input"
                   value={shotCaption}
                   onChange={(event) => setShotCaption(event.target.value)}
-                  placeholder="مثال: الواجهة الرئيسية"
+                  placeholder="e.g. Home screen"
                   maxLength={200}
                   disabled={shotBusy || shotsLeft <= 0}
                 />
                 <button type="submit" className="btn btn-primary" disabled={shotBusy || !shotFile || shotsLeft <= 0}>
                   {shotBusy ? <Spinner size="sm" /> : <Icon name="plus" size={16} />}
-                  {shotBusy ? 'جارٍ الرفع…' : 'إضافة'}
+                  {shotBusy ? 'Uploading…' : 'Add'}
                 </button>
               </div>
             </div>
             <span className="field-hint span-2">
               {shotsLeft > 0
-                ? `يمكنك إضافة ${shotsLeft} صورة أخرى. الصيغ المدعومة: PNG وJPEG وWebP بحد أقصى 10 ميجابايت للصورة.`
-                : 'اكتمل الحد الأقصى (8 صور). احذف صورة لإضافة أخرى.'}
+                ? `You can add ${shotsLeft} more image(s). Supported formats: PNG, JPEG, WebP, up to 10 MB each.`
+                : 'Maximum reached (8 images). Delete one to add another.'}
             </span>
           </form>
 
           {app.screenshots.length === 0 ? (
             <p className="field-hint" style={{ padding: '14px 16px', border: '1px dashed var(--border-strong)', borderRadius: 14 }}>
-              لا توجد لقطات شاشة بعد. أضف صورًا من التطبيق نفسه لتظهر في صفحته العامة.
+              No screenshots yet. Add images from the app itself to display on its public page.
             </p>
           ) : (
             <div className="shot-grid">
               {app.screenshots.map((shot, index) => (
                 <figure key={shot.id} className="shot-card" style={{ margin: 0 }}>
-                  <img src={shot.url} alt={shot.caption || `لقطة ${index + 1}`} loading="lazy" decoding="async" />
+                  <img src={shot.url} alt={shot.caption || `Screenshot ${index + 1}`} loading="lazy" decoding="async" />
                   <figcaption className="shot-card-body">
-                    <span title={shot.caption}>{shot.caption || `لقطة ${index + 1}`}</span>
+                    <span title={shot.caption}>{shot.caption || `Screenshot ${index + 1}`}</span>
                     <span style={{ fontSize: '0.7rem', color: 'var(--faint)' }}>
                       {shot.width && shot.height ? `${shot.width}×${shot.height}` : formatDateTime(new Date().toISOString())}
                     </span>
@@ -272,8 +272,8 @@ export function AppAssetsPanel({
                         className="btn btn-ghost btn-sm"
                         disabled={orderBusy || index === 0}
                         onClick={() => void moveScreenshot(index, -1)}
-                        aria-label="تحريك الصورة للأمام"
-                        title="تقديم"
+                        aria-label="Move image earlier"
+                        title="Move earlier"
                       >
                         <Icon name="chevronRight" size={15} />
                       </button>
@@ -282,8 +282,8 @@ export function AppAssetsPanel({
                         className="btn btn-ghost btn-sm"
                         disabled={orderBusy || index === app.screenshots.length - 1}
                         onClick={() => void moveScreenshot(index, 1)}
-                        aria-label="تحريك الصورة للخلف"
-                        title="تأخير"
+                        aria-label="Move image later"
+                        title="Move later"
                       >
                         <Icon name="chevronLeft" size={15} />
                       </button>
@@ -291,8 +291,8 @@ export function AppAssetsPanel({
                         type="button"
                         className="btn btn-danger btn-sm"
                         onClick={() => setPending({ kind: 'screenshot', shot })}
-                        aria-label="حذف الصورة"
-                        title="حذف"
+                        aria-label="Delete image"
+                        title="Delete"
                       >
                         <Icon name="trash" size={15} />
                       </button>
@@ -307,13 +307,13 @@ export function AppAssetsPanel({
 
       <ConfirmModal
         open={pending !== null}
-        title={pending?.kind === 'icon' ? 'حذف أيقونة التطبيق؟' : 'حذف لقطة الشاشة؟'}
+        title={pending?.kind === 'icon' ? 'Delete app icon?' : 'Delete screenshot?'}
         message={
           pending?.kind === 'icon'
-            ? 'سيُحذف ملف الأيقونة من التخزين. لن يظهر التطبيق في بطاقات المتجر بشكل صحيح، ولن تتمكن من إعادة نشره دون رفع أيقونة جديدة.'
-            : 'ستُحذف الصورة من التخزين ومن صفحة التطبيق نهائيًا. يمكنك رفع صورة أخرى بدلًا منها.'
+            ? 'The icon file will be deleted from storage. The app will not display correctly in store cards, and you cannot republish it without uploading a new icon.'
+            : 'The image will be permanently deleted from storage and the app page. You can upload another in its place.'
         }
-        confirmLabel="حذف"
+        confirmLabel="Delete"
         danger
         busy={deleteBusy}
         onCancel={() => {

@@ -66,7 +66,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers,
     });
   } catch {
-    throw new ApiError('تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.', 0, 'network_error');
+    throw new ApiError('Could not connect to the server. Check your internet connection and try again.', 0, 'network_error');
   }
 
   const text = await response.text();
@@ -85,7 +85,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       window.dispatchEvent(new Event('loda:unauthorized'));
     }
     throw new ApiError(
-      errorBody.message || `تعذّر إكمال الطلب (رمز ${response.status}).`,
+      errorBody.message || `Could not complete the request (status ${response.status}).`,
       response.status,
       errorBody.error || 'http_error',
       errorBody.details,

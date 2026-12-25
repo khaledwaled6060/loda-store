@@ -1,4 +1,4 @@
-const NUMBER_LOCALE = 'ar-u-nu-latn';
+const NUMBER_LOCALE = 'en-US';
 
 export function formatNumber(value: number): string {
   const n = Number(value);
@@ -8,8 +8,8 @@ export function formatNumber(value: number): string {
 
 export function formatBytes(bytes: number | null | undefined): string {
   const value = Number(bytes);
-  if (!Number.isFinite(value) || value <= 0) return 'غير محدد';
-  const units = ['بايت', 'كيلوبايت', 'ميجابايت', 'جيجابايت'];
+  if (!Number.isFinite(value) || value <= 0) return 'Not specified';
+  const units = ['B', 'KB', 'MB', 'GB'];
   let size = value;
   let unit = 0;
   while (size >= 1024 && unit < units.length - 1) {
@@ -31,7 +31,7 @@ export function toDateOnly(value: string | null | undefined): string {
 
 export function formatArabicDate(value: string | null | undefined): string {
   const raw = String(value ?? '').trim();
-  if (!raw) return 'غير محدد';
+  if (!raw) return 'Not specified';
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
   const date = new Date(dateOnly ? `${raw}T00:00:00Z` : raw);
   if (Number.isNaN(date.getTime())) return raw;
@@ -49,13 +49,13 @@ export function formatArabicDate(value: string | null | undefined): string {
 
 export function formatDateTime(value: string | null | undefined): string {
   const raw = String(value ?? '').trim();
-  if (!raw) return 'غير محدد';
+  if (!raw) return 'Not specified';
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) return raw;
   try {
     return new Intl.DateTimeFormat(NUMBER_LOCALE, {
-      day: 'numeric',
       month: 'short',
+      day: 'numeric',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
@@ -65,12 +65,11 @@ export function formatDateTime(value: string | null | undefined): string {
   }
 }
 
+/** English plural helper kept for API compatibility with the shared formatting module. */
 export function arabicCount(count: number, forms: Record<'zero' | 'one' | 'two' | 'few' | 'many', string>): string {
   const n = Math.max(0, Math.trunc(Number(count) || 0));
   if (n === 0) return forms.zero;
   if (n === 1) return forms.one;
-  if (n === 2) return forms.two;
-  if (n >= 3 && n <= 10) return forms.few.replace('{n}', String(n));
   return forms.many.replace('{n}', String(n));
 }
 
@@ -82,7 +81,7 @@ export function relativeTime(value: string | null | undefined): string {
   const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
   const abs = Math.abs(diffSeconds);
   try {
-    const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' });
+    const rtf = new Intl.RelativeTimeFormat(NUMBER_LOCALE, { numeric: 'auto' });
     if (abs < 60) return rtf.format(diffSeconds, 'second');
     if (abs < 3600) return rtf.format(Math.round(diffSeconds / 60), 'minute');
     if (abs < 86400) return rtf.format(Math.round(diffSeconds / 3600), 'hour');

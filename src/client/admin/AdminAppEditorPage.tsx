@@ -16,9 +16,9 @@ interface EditorData {
 }
 
 function statusToast(status: AppStatus): string {
-  if (status === 'published') return 'نُشر التطبيق وأصبح ظاهرًا في المتجر والمغذيات.';
-  if (status === 'archived') return 'أُرشف التطبيق وأُخفي من المتجر والمغذيات.';
-  return 'أُعيد التطبيق إلى المسودات وأُخفي من المتجر.';
+  if (status === 'published') return 'App published and now visible in the store and feeds.';
+  if (status === 'archived') return 'App archived and hidden from the store and feeds.';
+  return 'App moved back to drafts and hidden from the store.';
 }
 
 export function AdminAppEditorPage() {
@@ -26,7 +26,7 @@ export function AdminAppEditorPage() {
   const isCreate = !id;
   const navigate = useNavigate();
   const toast = useToast();
-  useTitle(isCreate ? 'إضافة تطبيق | لوحة إدارة لودا' : 'تعديل التطبيق | لوحة إدارة لودا');
+  useTitle(isCreate ? 'Add App | Loda Store Admin' : 'Edit App | Loda Store Admin');
 
   const result = useAsync<EditorData>(async () => {
     const categories = (await api.adminCategories()).items;
@@ -48,7 +48,7 @@ export function AdminAppEditorPage() {
   );
 
   if (result.loading && !result.data) {
-    return <LoadingBlock label="جارٍ تحميل التطبيق…" />;
+    return <LoadingBlock label="Loading app…" />;
   }
 
   if (result.error && !result.data) {
@@ -56,7 +56,7 @@ export function AdminAppEditorPage() {
       <div className="stack" style={{ gap: 14 }}>
         <Link to="/admin/apps" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }}>
           <Icon name="arrowRight" size={16} />
-          العودة إلى التطبيقات
+          Back to Apps
         </Link>
         <ErrorBlock message={result.error} onRetry={result.reload} />
       </div>
@@ -72,17 +72,17 @@ export function AdminAppEditorPage() {
         <div className="stack" style={{ gap: 14 }}>
           <Link to="/admin/apps" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }}>
             <Icon name="arrowRight" size={16} />
-            العودة إلى التطبيقات
+            Back to Apps
           </Link>
           <div className="empty">
             <span className="empty-icon">
               <Icon name="package" size={28} />
             </span>
-            <h3>التطبيق غير موجود</h3>
-            <p>ربما حُذف التطبيق أو أن الرابط غير صحيح.</p>
+            <h3>App not found</h3>
+            <p>The app may have been deleted or the link is invalid.</p>
             <Link to="/admin/apps" className="btn btn-primary">
               <Icon name="grid" size={17} />
-              قائمة التطبيقات
+              Apps list
             </Link>
           </div>
         </div>
@@ -94,11 +94,11 @@ export function AdminAppEditorPage() {
           <div>
             <Link to="/admin/apps" className="btn btn-ghost btn-sm">
               <Icon name="arrowRight" size={16} />
-              العودة إلى التطبيقات
+              Back to Apps
             </Link>
-            <h2 style={{ marginTop: 12, fontSize: '1.45rem' }}>إضافة تطبيق جديد</h2>
+            <h2 style={{ marginTop: 12, fontSize: '1.45rem' }}>Add a new app</h2>
             <p className="muted" style={{ fontSize: '0.9rem', marginTop: 4 }}>
-              أدخل بيانات التطبيق أولًا. بعد الإنشاء ستتمكن من رفع الأيقونة واللقطات وملف IPA ثم نشره.
+              Enter the app details first. Once created, you can upload the icon, screenshots, and IPA file, then publish it.
             </p>
           </div>
         </div>
@@ -137,7 +137,7 @@ export function AdminAppEditorPage() {
     setDeleteBusy(true);
     try {
       await api.deleteApp(app.id);
-      toast.success(`حُذف «${app.name}» وجميع ملفاته نهائيًا.`);
+      toast.success(`"${app.name}" and all its files were permanently deleted.`);
       setDeleteOpen(false);
       navigate('/admin/apps', { replace: true });
     } catch (err) {
@@ -153,7 +153,7 @@ export function AdminAppEditorPage() {
         <div>
           <Link to="/admin/apps" className="btn btn-ghost btn-sm">
             <Icon name="arrowRight" size={16} />
-            العودة إلى التطبيقات
+            Back to Apps
           </Link>
           <div className="row" style={{ marginTop: 12, alignItems: 'center' }}>
             <h2>{app.name}</h2>
@@ -161,25 +161,25 @@ export function AdminAppEditorPage() {
             {app.featured ? (
               <span className="badge badge-gold">
                 <Icon name="star" size={12} />
-                مميّز
+                Featured
               </span>
             ) : null}
           </div>
           <p>
-            <span className="mono ltr">{app.slug}</span> · أُنشئ {formatDateTime(app.createdAt)} ·{' '}
-            {formatNumber(app.downloadCount)} تنزيل
+            <span className="mono ltr">{app.slug}</span> · Created {formatDateTime(app.createdAt)} ·{' '}
+            {formatNumber(app.downloadCount)} downloads
           </p>
         </div>
         <div className="row">
           {published ? (
             <Link to={`/apps/${app.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
               <Icon name="external" size={16} />
-              عرض في المتجر
+              View in Store
             </Link>
           ) : null}
           <Link to="/admin/apps" className="btn btn-ghost">
             <Icon name="list" size={16} />
-            كل التطبيقات
+            All Apps
           </Link>
         </div>
       </div>
@@ -189,26 +189,26 @@ export function AdminAppEditorPage() {
           <div>
             <h3>
               <Icon name="shield" size={18} />
-              حالة النشر
+              Publishing status
             </h3>
-            <p>يظهر التطبيق في المتجر والمغذيات فقط عندما تكون حالته «منشور» ويوجد إصدار منشور واحد على الأقل.</p>
+            <p>The app appears in the store and feeds only when its status is Published and at least one version is published.</p>
           </div>
           <div className="row">
             {published ? (
               <>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStatusPending('draft')}>
                   <Icon name="edit" size={15} />
-                  إعادة إلى المسودات
+                  Move to Draft
                 </button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStatusPending('archived')}>
                   <Icon name="archive" size={15} />
-                  أرشفة وإخفاء
+                  Archive & Hide
                 </button>
               </>
             ) : (
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setStatusPending('published')}>
                 <Icon name="checkCircle" size={15} />
-                نشر التطبيق
+                Publish App
               </button>
             )}
           </div>
@@ -217,15 +217,15 @@ export function AdminAppEditorPage() {
           <div className="row" style={{ gap: 8 }}>
             <span className={`badge ${hasIcon ? 'badge-success' : 'badge-danger'}`}>
               <Icon name={hasIcon ? 'checkCircle' : 'alertCircle'} size={13} />
-              أيقونة {hasIcon ? 'مرفوعة' : 'مفقودة'}
+              Icon {hasIcon ? 'uploaded' : 'missing'}
             </span>
             <span className={`badge ${hasPublishedVersion ? 'badge-success' : 'badge-danger'}`}>
               <Icon name={hasPublishedVersion ? 'checkCircle' : 'alertCircle'} size={13} />
-              {hasPublishedVersion ? `${app.publishedVersionCount} إصدار منشور` : 'لا يوجد إصدار منشور'}
+              {hasPublishedVersion ? `${app.publishedVersionCount} published version(s)` : 'No published version'}
             </span>
-            <span className="badge badge-muted">{app.versionCount} إصدار إجمالًا</span>
+            <span className="badge badge-muted">{app.versionCount} versions total</span>
             {app.publishedAt ? (
-              <span className="badge badge-muted">نُشر لأول مرة: {formatDateTime(app.publishedAt)}</span>
+              <span className="badge badge-muted">First published: {formatDateTime(app.publishedAt)}</span>
             ) : null}
           </div>
 
@@ -233,9 +233,9 @@ export function AdminAppEditorPage() {
             <div className="alert alert-warn">
               <Icon name="alertTriangle" size={18} />
               <div>
-                لن يسمح الخادم بنشر التطبيق قبل استيفاء الشروط:
-                {!hasIcon ? <span> ارفع أيقونة التطبيق من قسم الأصول بالأسفل.</span> : null}
-                {!hasPublishedVersion ? <span> ارفع إصدارًا منشورًا (أو انشر إصدارًا موجودًا) من قسم الإصدارات.</span> : null}
+                The server will not allow publishing until these requirements are met:
+                {!hasIcon ? <span> Upload an app icon in the Assets section below.</span> : null}
+                {!hasPublishedVersion ? <span> Upload a published version (or publish an existing one) in the Versions section.</span> : null}
               </div>
             </div>
           ) : null}
@@ -255,45 +255,45 @@ export function AdminAppEditorPage() {
           <div>
             <h3>
               <Icon name="alertTriangle" size={18} />
-              منطقة الخطر
+              Danger zone
             </h3>
-            <p>حذف التطبيق نهائي ولا يمكن التراجع عنه.</p>
+            <p>Deleting an app is permanent and cannot be undone.</p>
           </div>
         </div>
         <div className="panel-body row-between">
           <p className="field-hint" style={{ maxWidth: 620 }}>
-            سيؤدي حذف التطبيق إلى إزالة صفحته وبياناته وجميع إصداراته وصوره وأيقونته وملفات IPA المخزّنة في R2. لن تعمل
-            روابط التنزيل أو المغذيات التي تشير إليه بعد الحذف.
+            Deleting the app removes its page and data, all its versions, screenshots, icon, and IPA files stored in R2. Download
+            links and feeds pointing to it will stop working after deletion.
           </p>
           <button type="button" className="btn btn-danger" onClick={() => setDeleteOpen(true)}>
             <Icon name="trash" size={17} />
-            حذف التطبيق نهائيًا
+            Delete app permanently
           </button>
         </div>
       </section>
 
       <ConfirmModal
         open={statusPending !== null}
-        title="تغيير حالة نشر التطبيق"
+        title="Change app publishing status"
         message={
           statusPending === 'published' ? (
             <>
-              سيظهر «{app.name}» في المتجر العام ومغذيات AltStore وSideStore وFeather وESign. تأكد من أنك تملك ترخيص
-              توزيع التطبيق وأن بياناته وأصوله وإصداره المنشور صحيحة.
+              "{app.name}" will appear in the public store and the AltStore, SideStore, Feather, and ESign feeds. Make sure you
+              have distribution rights and that its details, assets, and published version are correct.
             </>
           ) : statusPending === 'archived' ? (
             <>
-              ستُخفى صفحة «{app.name}» وتُزال إصداراته من المغذيات فورًا، وتبقى بياناته وملفاته محفوظة لإمكانية إعادة
-              النشر لاحقًا.
+              The "{app.name}" page will be hidden and its versions removed from feeds immediately. Its data and files remain
+              saved so it can be republished later.
             </>
           ) : (
             <>
-              سيعود «{app.name}» إلى حالة المسودة ويختفي من المتجر والمغذيات، مع بقاء الإصدارات والأصول كما هي.
+              "{app.name}" will return to Draft status and disappear from the store and feeds, with versions and assets left intact.
             </>
           )
         }
         confirmLabel={
-          statusPending === 'published' ? 'نشر التطبيق' : statusPending === 'archived' ? 'أرشفة التطبيق' : 'إعادة إلى المسودات'
+          statusPending === 'published' ? 'Publish App' : statusPending === 'archived' ? 'Archive App' : 'Move to Draft'
         }
         busy={statusBusy}
         onCancel={() => {
@@ -306,14 +306,14 @@ export function AdminAppEditorPage() {
 
       <ConfirmModal
         open={deleteOpen}
-        title="حذف التطبيق نهائيًا؟"
+        title="Delete app permanently?"
         message={
           <>
-            سيُحذف «{app.name}» مع جميع الإصدارات ({app.versionCount}) والصور والأيقونة وملفات IPA المخزّنة نهائيًا، ولن
-            يمكن التراجع.
+            "{app.name}" will be deleted permanently along with all versions ({app.versionCount}), screenshots, icon, and stored
+            IPA files. This cannot be undone.
           </>
         }
-        confirmLabel="حذف نهائيًا"
+        confirmLabel="Delete permanently"
         danger
         busy={deleteBusy}
         onCancel={() => {

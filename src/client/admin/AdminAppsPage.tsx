@@ -11,10 +11,10 @@ import { useAsync, useTitle, useToast } from '../state';
 type Filter = 'all' | AppStatus;
 
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'الكل' },
-  { value: 'published', label: 'منشور' },
-  { value: 'draft', label: 'مسودة' },
-  { value: 'archived', label: 'مؤرشف' },
+  { value: 'all', label: 'All' },
+  { value: 'published', label: 'Published' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'archived', label: 'Archived' },
 ];
 
 type PendingAction =
@@ -23,7 +23,7 @@ type PendingAction =
   | null;
 
 export function AdminAppsPage() {
-  useTitle('التطبيقات | لوحة إدارة لودا');
+  useTitle('Apps | Loda Store Admin');
   const toast = useToast();
   const result = useAsync(() => api.adminApps(), []);
   const [filter, setFilter] = useState<Filter>('all');
@@ -74,10 +74,10 @@ export function AdminAppsPage() {
       replaceApp(response.app);
       toast.success(
         status === 'published'
-          ? `تم نشر «${app.name}» وأصبح ظاهرًا في المتجر والمغذيات.`
+          ? `"${app.name}" published and now visible in the store and feeds.`
           : status === 'archived'
-            ? `تمت أرشفة «${app.name}» وإخفاؤه من المتجر.`
-            : `أُعيد «${app.name}» إلى المسودات وأُخفي من المتجر.`,
+            ? `"${app.name}" archived and hidden from the store.`
+            : `"${app.name}" moved back to Draft and hidden from the store.`,
       );
       setPending(null);
     } catch (err) {
@@ -94,7 +94,7 @@ export function AdminAppsPage() {
       result.setData((current) =>
         current ? { items: current.items.filter((item) => item.id !== app.id) } : current,
       );
-      toast.success(`حُذف «${app.name}» وجميع ملفاته نهائيًا.`);
+      toast.success(`"${app.name}" and all its files were permanently deleted.`);
       setPending(null);
     } catch (err) {
       toast.error(err);
@@ -111,24 +111,24 @@ export function AdminAppsPage() {
     <>
       <div className="admin-page-head">
         <div>
-          <h2>التطبيقات</h2>
-          <p>أضف التطبيقات المصرّح بها، ارفع الإصدارات والأصول، وتحكّم في ظهورها بالمتجر والمغذيات.</p>
+          <h2>Apps</h2>
+          <p>Add authorized apps, upload versions and assets, and control their visibility in the store and feeds.</p>
         </div>
         <div className="row">
           <button type="button" className="btn btn-ghost btn-sm" onClick={result.reload}>
             <Icon name="refresh" size={15} />
-            تحديث
+            Refresh
           </button>
           <Link to="/admin/apps/new" className="btn btn-primary btn-sm">
             <Icon name="plus" size={16} />
-            تطبيق جديد
+            New App
           </Link>
         </div>
       </div>
 
       <div className="panel">
         <div className="panel-head" style={{ gap: 12 }}>
-          <div className="section-tabs" role="group" aria-label="تصفية حسب الحالة">
+          <div className="section-tabs" role="group" aria-label="Filter by status">
             {FILTERS.map((item) => (
               <button
                 key={item.value}
@@ -150,14 +150,14 @@ export function AdminAppsPage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث بالاسم أو المعرّف…"
-              aria-label="بحث في التطبيقات"
+              placeholder="Search by name or ID…"
+              aria-label="Search apps"
             />
           </div>
         </div>
 
         {result.loading && !result.data ? (
-          <LoadingBlock label="جارٍ تحميل التطبيقات…" />
+          <LoadingBlock label="Loading apps…" />
         ) : result.error && !result.data ? (
           <div style={{ padding: 20 }}>
             <ErrorBlock message={result.error} onRetry={result.reload} />
@@ -166,18 +166,18 @@ export function AdminAppsPage() {
           <div style={{ padding: 20 }}>
             <EmptyState
               icon="package"
-              title="لا توجد تطبيقات بعد"
-              description="ابدأ بإضافة أول تطبيق تملك ترخيص توزيعه. لن يظهر للمستخدمين قبل رفع الأيقونة وإصدار منشور ثم نشر التطبيق."
+              title="No apps yet"
+              description="Start by adding your first authorized app. It will not appear to users until you upload an icon and a published version, then publish the app."
               action={
                 <Link to="/admin/apps/new" className="btn btn-primary">
                   <Icon name="plus" size={17} />
-                  إضافة أول تطبيق
+                  Add First App
                 </Link>
               }
             />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="table-empty">لا توجد تطبيقات تطابق البحث أو الفلتر الحالي.</div>
+          <div className="table-empty">No apps match the current search or filter.</div>
         ) : (
           <div className="admin-app-list">
             {filtered.map((app) => (
@@ -192,13 +192,13 @@ export function AdminAppsPage() {
                   </strong>
                   <span>
                     <span className="mono ltr">{app.slug}</span> · {app.developerName}
-                    {app.version ? <span className="ltr"> · v{app.version}</span> : ' · بلا إصدار'}
+                    {app.version ? <span className="ltr"> · v{app.version}</span> : ' · No version'}
                   </span>
                 </div>
                 <div className="admin-app-row-meta">
                   <StatusBadge status={app.status} />
-                  <span className="badge badge-muted" title="الإصدارات المنشورة والمسودات">
-                    {app.publishedVersionCount} منشور / {app.draftVersionCount} مسودة
+                  <span className="badge badge-muted" title="Published versions and drafts">
+                    {app.publishedVersionCount} published / {app.draftVersionCount} drafts
                   </span>
                   <span className="badge">
                     <Icon name="download" size={12} />
@@ -209,21 +209,21 @@ export function AdminAppsPage() {
                 <div className="admin-app-row-actions">
                   <Link to={`/admin/apps/${app.id}`} className="btn btn-ghost btn-sm">
                     <Icon name="edit" size={15} />
-                    تعديل
+                    Edit
                   </Link>
                   {app.status === 'published' ? (
                     <>
-                      <Link to={`/apps/${app.slug}`} className="btn btn-ghost btn-sm" title="عرض في المتجر">
+                      <Link to={`/apps/${app.slug}`} className="btn btn-ghost btn-sm" title="View in Store">
                         <Icon name="eye" size={15} />
                       </Link>
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
                         onClick={() => setPending({ kind: 'status', app, status: 'archived' })}
-                        title="أرشفة وإخفاء من المتجر"
+                        title="Archive and hide from store"
                       >
                         <Icon name="archive" size={15} />
-                        أرشفة
+                        Archive
                       </button>
                     </>
                   ) : (
@@ -233,14 +233,14 @@ export function AdminAppsPage() {
                       onClick={() => setPending({ kind: 'status', app, status: 'published' })}
                     >
                       <Icon name="checkCircle" size={15} />
-                      نشر
+                      Publish
                     </button>
                   )}
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
                     onClick={() => setPending({ kind: 'delete', app })}
-                    title="حذف التطبيق نهائيًا"
+                    title="Delete app permanently"
                   >
                     <Icon name="trash" size={15} />
                   </button>
@@ -253,25 +253,25 @@ export function AdminAppsPage() {
 
       <ConfirmModal
         open={pending !== null}
-        title={pendingDelete ? 'حذف التطبيق نهائيًا؟' : 'تغيير حالة النشر'}
+        title={pendingDelete ? 'Delete app permanently?' : 'Change publishing status'}
         message={
           pendingDelete ? (
             <>
-              سيُحذف «{pendingName}» مع جميع إصداراته وصوره وأيقونته وملفات IPA المخزّنة نهائيًا، ولن يمكن التراجع.
-              سيبقى سجل التنزيلات السابقة في قاعدة البيانات دون ربط بالتطبيق.
+              "{pendingName}" will be deleted permanently along with all its versions, screenshots, icon, and stored IPA files.
+              This cannot be undone. Past download records will remain in the database unlinked from the app.
             </>
           ) : pendingStatus === 'published' ? (
             <>
-              سيظهر «{pendingName}» في المتجر العام ومغذيات AltStore وSideStore وFeather وESign. تأكد من رفع أيقونة
-              وإصدار منشور واحد على الأقل ومن أنك تملك حق توزيع التطبيق.
+              "{pendingName}" will appear in the public store and the AltStore, SideStore, Feather, and ESign feeds. Make sure
+              an icon and at least one published version are uploaded and that you have distribution rights.
             </>
           ) : (
             <>
-              سيُخفى «{pendingName}» من المتجر والمغذيات فورًا، وتبقى بياناته وإصداراته محفوظة لإمكانية النشر لاحقًا.
+              "{pendingName}" will be hidden from the store and feeds immediately. Its data and versions remain saved for republishing later.
             </>
           )
         }
-        confirmLabel={pendingDelete ? 'حذف نهائيًا' : pendingStatus === 'published' ? 'نشر التطبيق' : 'أرشفة التطبيق'}
+        confirmLabel={pendingDelete ? 'Delete permanently' : pendingStatus === 'published' ? 'Publish App' : 'Archive App'}
         danger={pendingDelete}
         busy={busy}
         onCancel={() => {

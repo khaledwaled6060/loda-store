@@ -4,12 +4,12 @@ import { useMeta, useTheme } from '../state';
 import { Icon } from './Icons';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'الرئيسية', end: true },
-  { to: '/apps', label: 'التطبيقات', end: false },
-  { to: '/downloads', label: 'التنزيلات', end: true },
-  { to: '/my-apps', label: 'تطبيقاتي', end: true },
-  { to: '/feeds', label: 'المغذيات', end: true },
-  { to: '/legal', label: 'السياسة والمحتوى', end: true },
+  { to: '/', label: 'Home', end: true },
+  { to: '/apps', label: 'Apps', end: false },
+  { to: '/downloads', label: 'Downloads', end: true },
+  { to: '/my-apps', label: 'My Apps', end: true },
+  { to: '/feeds', label: 'Feeds', end: true },
+  { to: '/legal', label: 'Policy & Content', end: true },
 ];
 
 export function SiteHeader() {
@@ -50,15 +50,15 @@ export function SiteHeader() {
   return (
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
       <div className="container">
-        <Link to="/" className="brand" aria-label={`${meta?.siteName ?? 'متجر لودا'} — الصفحة الرئيسية`}>
+        <Link to="/" className="brand" aria-label={`${meta?.siteName ?? 'Loda Store'} — Home`}>
           <img className="brand-mark" src="/assets/loda-icon.png" alt="" width={42} height={42} />
           <span className="brand-text">
-            <span className="brand-name">{meta?.siteName ?? 'متجر لودا'}</span>
+            <span className="brand-name">{meta?.siteName ?? 'Loda Store'}</span>
             <span className="brand-sub">LODA · IPA STORE</span>
           </span>
         </Link>
 
-        <nav className={`site-nav${menuOpen ? ' is-open' : ''}`} aria-label="التنقّل الرئيسي">
+        <nav className={`site-nav${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -78,26 +78,26 @@ export function SiteHeader() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث عن تطبيق…"
-              aria-label="البحث عن تطبيق"
+              placeholder="Search for an app…"
+              aria-label="Search for an app"
             />
           </form>
           <button
             type="button"
             className="icon-btn"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
-            title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
           </button>
-          <Link to="/apps?favorites=1" className="icon-btn" aria-label="المفضلة" title="المفضلة">
+          <Link to="/apps?favorites=1" className="icon-btn" aria-label="Favorites" title="Favorites">
             <Icon name="heart" size={19} />
           </Link>
-          <Link to="/downloads" className="icon-btn" aria-label="سجل التنزيلات" title="سجل التنزيلات">
+          <Link to="/downloads" className="icon-btn" aria-label="Download history" title="Download history">
             <Icon name="download" size={19} />
           </Link>
-          <Link to="/admin" className="icon-btn" aria-label="لوحة الإدارة" title="لوحة الإدارة">
+          <Link to="/admin" className="icon-btn" aria-label="Admin panel" title="Admin panel">
             <Icon name="shield" size={19} />
           </Link>
           <button
@@ -105,7 +105,7 @@ export function SiteHeader() {
             className="icon-btn menu-toggle"
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
-            aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           >
             <Icon name={menuOpen ? 'x' : 'menu'} size={20} />
           </button>
@@ -126,28 +126,28 @@ export function SiteFooter() {
             <Link to="/" className="brand">
               <img className="brand-mark" src="/assets/loda-icon.png" alt="" width={42} height={42} />
               <span className="brand-text">
-                <span className="brand-name">{meta?.siteName ?? 'متجر لودا'}</span>
+                <span className="brand-name">{meta?.siteName ?? 'Loda Store'}</span>
                 <span className="brand-sub">LODA · IPA STORE</span>
               </span>
             </Link>
-            <p>{meta?.description ?? 'منصة عربية أولًا لتطبيقات iOS المصرّح بها، مع مصادر جاهزة لأدوات التثبيت الجانبي.'}</p>
+            <p>{meta?.description ?? 'A catalog of authorized iOS apps, with ready-made sources for sideloading tools.'}</p>
           </div>
 
           <div className="footer-col">
-            <h4>استكشف</h4>
+            <h4>Explore</h4>
             <ul>
-              <li><Link to="/">الرئيسية</Link></li>
-              <li><Link to="/apps">جميع التطبيقات</Link></li>
-              <li><Link to="/apps?favorites=1">المفضلة</Link></li>
-              <li><Link to="/downloads">سجل التنزيلات</Link></li>
-              <li><Link to="/my-apps">تطبيقاتي</Link></li>
-              <li><Link to="/feeds">مغذيات المتجر</Link></li>
-              <li><Link to="/legal">سياسة المحتوى</Link></li>
+              <li><Link to="/">Home</Link></li>
+              <li><Link to="/apps">All Apps</Link></li>
+              <li><Link to="/apps?favorites=1">Favorites</Link></li>
+              <li><Link to="/downloads">Download history</Link></li>
+              <li><Link to="/my-apps">My Apps</Link></li>
+              <li><Link to="/feeds">Store Feeds</Link></li>
+              <li><Link to="/legal">Content Policy</Link></li>
             </ul>
           </div>
 
           <div className="footer-col">
-            <h4>أدوات التثبيت</h4>
+            <h4>Sideloading Tools</h4>
             <ul>
               <li><Link to="/feeds#altstore">AltStore</Link></li>
               <li><Link to="/feeds#sidestore">SideStore</Link></li>
@@ -157,19 +157,19 @@ export function SiteFooter() {
           </div>
 
           <div className="footer-col">
-            <h4>للمطوّرين وأصحاب الحقوق</h4>
+            <h4>For Developers & Rights Holders</h4>
             <ul>
-              <li><Link to="/legal#publish">كيف يُنشر تطبيق؟</Link></li>
-              <li><Link to="/legal#takedown">طلب إزالة محتوى</Link></li>
-              <li><Link to="/legal#privacy">الخصوصية والبيانات</Link></li>
-              <li><Link to="/admin">لوحة الإدارة</Link></li>
+              <li><Link to="/legal#publish">How to publish an app</Link></li>
+              <li><Link to="/legal#takedown">Request a content takedown</Link></li>
+              <li><Link to="/legal#privacy">Privacy & Data</Link></li>
+              <li><Link to="/admin">Admin panel</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="footer-bottom">
-          <span>© {year} {meta?.siteName ?? 'متجر لودا'}. جميع أسماء التطبيقات وشعاراتها ملك لمطوريها.</span>
-          <span>لا نستضيف نسخًا مقرصنة أو معدّلة دون تصريح.</span>
+          <span>© {year} {meta?.siteName ?? 'Loda Store'}. All app names and logos belong to their respective developers.</span>
+          <span>We do not host pirated or modified copies without permission.</span>
         </div>
       </div>
     </footer>
@@ -180,7 +180,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
   return (
     <div className="site">
       <a href="#main" className="skip-link">
-        تخطَّ إلى المحتوى
+        Skip to content
       </a>
       <SiteHeader />
       <main id="main" className="site-main">

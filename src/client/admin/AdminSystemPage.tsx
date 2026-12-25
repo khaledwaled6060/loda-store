@@ -25,7 +25,7 @@ function CheckRow({ label, ok, okText, badText, hint }: { label: string; ok: boo
 }
 
 export function AdminSystemPage() {
-  useTitle('حالة النظام | لوحة إدارة لودا');
+  useTitle('System | Loda Store Admin');
   const toast = useToast();
   const result = useAsync<SystemData>(async () => {
     const [system, health] = await Promise.all([api.system(), api.health()]);
@@ -44,19 +44,19 @@ export function AdminSystemPage() {
     setPwError('');
     setPwDetails([]);
     if (newPassword.length < 12) {
-      setPwError('كلمة المرور الجديدة يجب أن تتكون من 12 حرفًا على الأقل وتحتوي على حرف ورقم.');
+      setPwError('New password must be at least 12 characters and contain a letter and a number.');
       return;
     }
     if (!/[A-Za-z\u0600-\u06FF]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
-      setPwError('كلمة المرور الجديدة يجب أن تحتوي على حرف ورقم على الأقل.');
+      setPwError('New password must contain at least one letter and one number.');
       return;
     }
     if (newPassword !== confirm) {
-      setPwError('تأكيد كلمة المرور لا يطابق كلمة المرور الجديدة.');
+      setPwError('Password confirmation does not match the new password.');
       return;
     }
     if (newPassword === currentPassword) {
-      setPwError('اختر كلمة مرور جديدة مختلفة عن الحالية.');
+      setPwError('Choose a new password different from the current one.');
       return;
     }
     setPwBusy(true);
@@ -65,7 +65,7 @@ export function AdminSystemPage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirm('');
-      toast.success('تم تغيير كلمة المرور. استخدم الكلمة الجديدة في تسجيل الدخول القادم.');
+      toast.success('Password changed. Use the new password next time you sign in.');
     } catch (err) {
       setPwError(errorMessage(err));
       setPwDetails(err instanceof ApiError && err.details ? err.details : []);
@@ -75,7 +75,7 @@ export function AdminSystemPage() {
     }
   };
 
-  if (result.loading && !result.data) return <LoadingBlock label="جارٍ فحص حالة النظام…" />;
+  if (result.loading && !result.data) return <LoadingBlock label="Checking system status…" />;
   if (result.error && !result.data) return <ErrorBlock message={result.error} onRetry={result.reload} />;
   if (!result.data) return null;
 
@@ -86,13 +86,13 @@ export function AdminSystemPage() {
     <>
       <div className="admin-page-head">
         <div>
-          <h2>حالة النظام</h2>
-          <p>معلومات مباشرة عن Worker وقاعدة البيانات D1 وتخزين R2 والمغذيات، مع إمكانية تغيير كلمة مرور المشرف.</p>
+          <h2>System</h2>
+          <p>Live information about the Worker, D1 database, R2 storage, and feeds, plus the option to change the admin password.</p>
         </div>
         <div className="row">
           <button type="button" className="btn btn-ghost btn-sm" onClick={result.reload}>
             <Icon name="refresh" size={15} />
-            إعادة الفحص
+            Re-check
           </button>
         </div>
       </div>
@@ -103,9 +103,9 @@ export function AdminSystemPage() {
             <Icon name={allOk ? 'shieldCheck' : 'alertTriangle'} size={21} />
           </span>
           <div className="stat-body">
-            <span>الحالة العامة</span>
-            <strong>{allOk ? 'سليم' : 'يحتاج انتباه'}</strong>
-            <small>{allOk ? 'كل الفحوصات ناجحة' : 'راجع الفحوصات أدناه'}</small>
+            <span>Overall status</span>
+            <strong>{allOk ? 'Healthy' : 'Needs attention'}</strong>
+            <small>{allOk ? 'All checks passed' : 'Review the checks below'}</small>
           </div>
         </div>
         <div className="stat-card">
@@ -113,9 +113,9 @@ export function AdminSystemPage() {
             <Icon name="activity" size={21} />
           </span>
           <div className="stat-body">
-            <span>البيئة</span>
+            <span>Environment</span>
             <strong style={{ fontSize: '1.25rem' }}>{system.environment}</strong>
-            <small>إصدار Worker: <span className="ltr">v{system.workerVersion}</span></small>
+            <small>Worker version: <span className="ltr">v{system.workerVersion}</span></small>
           </div>
         </div>
         <div className="stat-card">
@@ -123,9 +123,9 @@ export function AdminSystemPage() {
             <Icon name="clock" size={21} />
           </span>
           <div className="stat-body">
-            <span>جدولة النسخ الاحتياطي</span>
+            <span>Backup schedule</span>
             <strong style={{ fontSize: '1.15rem' }}>{system.backupSchedule}</strong>
-            <small>عبر Cron Trigger في Worker</small>
+            <small>Via Worker Cron Trigger</small>
           </div>
         </div>
         <div className="stat-card">
@@ -133,9 +133,9 @@ export function AdminSystemPage() {
             <Icon name="key" size={21} />
           </span>
           <div className="stat-body">
-            <span>إعداد المشرف</span>
-            <strong style={{ fontSize: '1.25rem' }}>{system.setupComplete ? 'مكتمل' : 'غير مكتمل'}</strong>
-            <small>{system.setupComplete ? 'رمز الإعداد لم يعد مستخدمًا' : 'أنشئ حساب المشرف الأول'}</small>
+            <span>Admin setup</span>
+            <strong style={{ fontSize: '1.25rem' }}>{system.setupComplete ? 'Complete' : 'Incomplete'}</strong>
+            <small>{system.setupComplete ? 'Setup token no longer in use' : 'Create the first admin account'}</small>
           </div>
         </div>
       </div>
@@ -146,32 +146,32 @@ export function AdminSystemPage() {
             <div>
               <h3>
                 <Icon name="shieldCheck" size={18} />
-                فحوصات الخدمات
+                Health checks
               </h3>
-              <p>تُنفَّذ لحظيًا عند فتح الصفحة</p>
+              <p>Run live when the page opens</p>
             </div>
-            <span className={`badge ${allOk ? 'badge-success' : 'badge-danger'}`}>{allOk ? 'جاهز' : 'تحقق'}</span>
+            <span className={`badge ${allOk ? 'badge-success' : 'badge-danger'}`}>{allOk ? 'Ready' : 'Check'}</span>
           </div>
           <div className="panel-body stack" style={{ gap: 14 }}>
-            <CheckRow label="قاعدة بيانات D1" ok={system.checks.database} okText="متصلة وتستجيب" badText="غير متصلة" hint="تُستخدم لتخزين الكتالوج والإعدادات والتحليلات." />
-            <CheckRow label="تخزين R2" ok={system.checks.storage} okText="متاح ويستجيب" badText="غير متاح" hint="يُستخدم لتخزين ملفات IPA والأصول والنسخ الاحتياطية." />
-            <CheckRow label="نقطة فحص الصحة /api/health" ok={health.ok} okText="تعمل" badText="استجابة غير سليمة" hint="يمكن استخدامها لمراقبة توفر الخدمة." />
+            <CheckRow label="D1 database" ok={system.checks.database} okText="Connected and responding" badText="Disconnected" hint="Used to store the catalog, settings, and analytics." />
+            <CheckRow label="R2 storage" ok={system.checks.storage} okText="Available and responding" badText="Unavailable" hint="Used to store IPA files, assets, and backups." />
+            <CheckRow label="/api/health endpoint" ok={health.ok} okText="Operational" badText="Unhealthy response" hint="Can be used to monitor service availability." />
             <hr className="divider" />
             <div className="kv">
-              <span>نطاق المتجر العام</span>
+              <span>Public store domain</span>
               <strong className="ltr mono" style={{ fontSize: '0.8rem' }}>{system.publicUrl}</strong>
             </div>
             <div className="kv">
-              <span>مزوّد قاعدة البيانات</span>
+              <span>Database provider</span>
               <strong>{system.database.provider} · <span className="ltr">{system.database.name}</span></strong>
             </div>
             <div className="kv">
-              <span>مزوّد التخزين</span>
+              <span>Storage provider</span>
               <strong>{system.storage.provider} · <span className="ltr">{system.storage.bucket}</span></strong>
             </div>
             <div className="kv">
-              <span>نطاق CDN المخصّص</span>
-              <strong className="ltr mono" style={{ fontSize: '0.8rem' }}>{system.storage.cdnDomain || 'غير مفعّل — الروابط تخدم مباشرة من Worker'}</strong>
+              <span>Custom CDN domain</span>
+              <strong className="ltr mono" style={{ fontSize: '0.8rem' }}>{system.storage.cdnDomain || 'Not enabled — files are served directly from the Worker'}</strong>
             </div>
           </div>
         </section>
@@ -181,29 +181,29 @@ export function AdminSystemPage() {
             <div>
               <h3>
                 <Icon name="rss" size={18} />
-                روابط المغذيات الديناميكية
+                Dynamic feed URLs
               </h3>
-              <p>تُولَّد من قاعدة البيانات مباشرة وتتحدّث مع كل تغيير في الكتالوج</p>
+              <p>Generated directly from the database and updated with every catalog change</p>
             </div>
           </div>
           <div className="panel-body stack" style={{ gap: 12 }}>
             {[
               { label: 'AltStore / SideStore', url: `${system.publicUrl}/feeds/altstore.json` },
               { label: 'Feather / ESign', url: `${system.publicUrl}/feeds/feather-esign.json` },
-              { label: 'Master JSON الموحّد', url: `${system.publicUrl}/feeds/master.json` },
-              { label: 'فحص الصحة', url: `${system.publicUrl}/api/health` },
+              { label: 'Unified Master JSON', url: `${system.publicUrl}/feeds/master.json` },
+              { label: 'Health check', url: `${system.publicUrl}/api/health` },
             ].map((item) => (
               <div key={item.url} className="stack" style={{ gap: 6 }}>
                 <strong style={{ fontSize: '0.85rem' }}>{item.label}</strong>
                 <div className="url-box" style={{ margin: 0 }}>
                   <code title={item.url}>{item.url}</code>
-                  <CopyButton value={item.url} className="btn btn-soft btn-sm" label="نسخ" />
+                  <CopyButton value={item.url} className="btn btn-soft btn-sm" label="Copy" />
                 </div>
               </div>
             ))}
             <p className="field-hint">
-              لاختبار سريع: افتح رابط AltStore في متصفح سطح المكتب وتأكد من ظهور <span className="mono ltr">"identifier"</span>{' '}
-              و<span className="mono ltr">"apps"</span>. الغلاف الفارغ يعني أن الكتالوج العام لا يحتوي تطبيقات منشورة بعد.
+              For a quick test, open the AltStore URL in a desktop browser and confirm that <span className="mono ltr">"identifier"</span>{' '}
+              and <span className="mono ltr">"apps"</span> appear. An empty shell means there are no published apps in the public catalog yet.
             </p>
           </div>
         </section>
@@ -214,9 +214,9 @@ export function AdminSystemPage() {
           <div>
             <h3>
               <Icon name="lock" size={18} />
-              تغيير كلمة مرور المشرف
+              Change admin password
             </h3>
-            <p>يُفضّل تغيير كلمة المرور الأولية بعد أول تسجيل دخول واستخدام عبارة مرور طويلة وفريدة.</p>
+            <p>Change the initial password after your first sign-in and use a long, unique passphrase.</p>
           </div>
         </div>
         <form onSubmit={changePassword} noValidate>
@@ -238,35 +238,35 @@ export function AdminSystemPage() {
             ) : null}
             <div className="form-grid">
               <div className="field span-2" style={{ maxWidth: 460 }}>
-                <label className="field-label" htmlFor="pw-current">كلمة المرور الحالية *</label>
+                <label className="field-label" htmlFor="pw-current">Current password *</label>
                 <PasswordInput
                   id="pw-current"
                   value={currentPassword}
                   onChange={setCurrentPassword}
-                  placeholder="أدخل كلمة المرور الحالية"
+                  placeholder="Enter your current password"
                   autoComplete="current-password"
                   disabled={pwBusy}
                 />
               </div>
               <div className="field">
-                <label className="field-label" htmlFor="pw-new">كلمة المرور الجديدة *</label>
+                <label className="field-label" htmlFor="pw-new">New password *</label>
                 <PasswordInput
                   id="pw-new"
                   value={newPassword}
                   onChange={setNewPassword}
-                  placeholder="12 حرفًا على الأقل مع حرف ورقم"
+                  placeholder="At least 12 characters with a letter and a number"
                   autoComplete="new-password"
                   disabled={pwBusy}
                 />
-                <span className="field-hint">تُخزَّن مُجزَّأة بـ PBKDF2 مع ملح فريد لكل حساب.</span>
+                <span className="field-hint">Hashed with PBKDF2 using a unique salt per account.</span>
               </div>
               <div className="field">
-                <label className="field-label" htmlFor="pw-confirm">تأكيد كلمة المرور الجديدة *</label>
+                <label className="field-label" htmlFor="pw-confirm">Confirm new password *</label>
                 <PasswordInput
                   id="pw-confirm"
                   value={confirm}
                   onChange={setConfirm}
-                  placeholder="أعد كتابة كلمة المرور الجديدة"
+                  placeholder="Re-enter the new password"
                   autoComplete="new-password"
                   disabled={pwBusy}
                 />
@@ -274,10 +274,10 @@ export function AdminSystemPage() {
             </div>
           </div>
           <div className="panel-foot">
-            <span className="field-hint">تغيير كلمة المرور لا ينهي جلستك الحالية، ويُسجَّل الإجراء في سجل التدقيق.</span>
+            <span className="field-hint">Changing your password does not end your current session, and the action is recorded in the audit log.</span>
             <button type="submit" className="btn btn-primary" disabled={pwBusy || !currentPassword || !newPassword || !confirm}>
               {pwBusy ? <Spinner size="sm" /> : <Icon name="key" size={17} />}
-              {pwBusy ? 'جارٍ التغيير…' : 'تغيير كلمة المرور'}
+              {pwBusy ? 'Changing…' : 'Change password'}
             </button>
           </div>
         </form>
