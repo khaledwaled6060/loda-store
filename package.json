@@ -20,6 +20,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply loda-store --remote",
     "deploy": "npm run build && npm run build:worker && wrangler deploy",
     "deploy:api": "npm run build && npm run build:worker && node scripts/deploy-api.mjs",
+    "catalog:import": "node --import tsx scripts/import-catalog.mjs",
     "preview": "npm run build && wrangler dev --port 8787",
     "backup:local": "node scripts/backup-d1.mjs --local",
     "backup:remote": "node scripts/backup-d1.mjs --remote"
