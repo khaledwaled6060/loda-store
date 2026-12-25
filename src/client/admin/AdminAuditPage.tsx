@@ -10,6 +10,9 @@ const LIMITS = [50, 100, 200];
 
 const ACTION_LABELS: Record<string, string> = {
   'admin.setup': 'إنشاء المشرف الأول',
+  'admin.create': 'إضافة مشرف',
+  'admin.update': 'تغيير دور مشرف',
+  'admin.delete': 'حذف مشرف',
   'auth.login': 'تسجيل دخول',
   'auth.logout': 'تسجيل خروج',
   'auth.password_changed': 'تغيير كلمة المرور',
