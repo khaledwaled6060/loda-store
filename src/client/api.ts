@@ -21,6 +21,8 @@ import type {
   SiteSettings,
   SystemInfo,
   UploadCompleteResponse,
+  UserAppDto,
+  UserAppStatus,
 } from '../shared/types';
 
 export class ApiError extends Error {
@@ -237,6 +239,21 @@ export const api = {
     }),
   deleteAdminUser: (id: string) =>
     request<{ ok: boolean }>(`/api/admin/admins/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  /* ------------------------------ تطبيقات المستخدم ------------------------------ */
+  userApps: () => request<{ items: UserAppDto[] }>('/api/user-apps'),
+  createUserApp: (body: { appId?: string | null; sourceUrl?: string | null; notes?: string | null }) =>
+    request<{ item: UserAppDto }>('/api/user-apps', { method: 'POST', body: jsonBody(body) }),
+  updateUserApp: (
+    id: string,
+    body: { status?: UserAppStatus; sourceUrl?: string | null; notes?: string | null },
+  ) =>
+    request<{ item: UserAppDto }>(`/api/user-apps/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: jsonBody(body),
+    }),
+  deleteUserApp: (id: string) =>
+    request<{ ok: boolean }>(`/api/user-apps/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
 export type AdminUserType = AdminUser;

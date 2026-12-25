@@ -129,6 +129,21 @@ export interface PublicMeta extends SiteSettings {
 
 export type AdminRole = 'owner' | 'editor' | 'viewer';
 
+export type UserAppStatus = 'pending' | 'signed' | 'installed';
+
+export interface UserAppDto {
+  id: string;
+  userId: string;
+  appId: string | null;
+  appSlug: string | null;
+  appName: string | null;
+  sourceUrl: string | null;
+  status: UserAppStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AdminUser {
   id: string;
   email: string;

@@ -8,6 +8,7 @@ import { publicRoutes } from './routes/public';
 import { authRoutes } from './routes/auth';
 import { adminRoutes } from './routes/admin';
 import { uploadRoutes } from './routes/uploads';
+import { userAppsRoutes } from './routes/userApps';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -58,6 +59,7 @@ app.route('/', publicRoutes);
 app.route('/', authRoutes);
 app.route('/', adminRoutes);
 app.route('/', uploadRoutes);
+app.route('/', userAppsRoutes);
 
 app.notFound((c) => {
   return c.json({ error: 'not_found', message: 'المسار المطلوب غير موجود.' }, 404);

@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'الرئيسية', end: true },
   { to: '/apps', label: 'التطبيقات', end: false },
   { to: '/downloads', label: 'التنزيلات', end: true },
+  { to: '/my-apps', label: 'تطبيقاتي', end: true },
   { to: '/feeds', label: 'المغذيات', end: true },
   { to: '/legal', label: 'السياسة والمحتوى', end: true },
 ];
@@ -139,6 +140,7 @@ export function SiteFooter() {
               <li><Link to="/apps">جميع التطبيقات</Link></li>
               <li><Link to="/apps?favorites=1">المفضلة</Link></li>
               <li><Link to="/downloads">سجل التنزيلات</Link></li>
+              <li><Link to="/my-apps">تطبيقاتي</Link></li>
               <li><Link to="/feeds">مغذيات المتجر</Link></li>
               <li><Link to="/legal">سياسة المحتوى</Link></li>
             </ul>

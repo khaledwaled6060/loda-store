@@ -19,6 +19,7 @@ import { DownloadsPage } from './pages/DownloadsPage';
 import { FeedsPage } from './pages/FeedsPage';
 import { HomePage } from './pages/HomePage';
 import { LegalPage } from './pages/LegalPage';
+import { MyAppsPage } from './pages/MyAppsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 function ScrollManager() {
@@ -58,6 +59,7 @@ export function App() {
           <Route path="/apps" element={<AppsPage />} />
           <Route path="/apps/:slug" element={<AppDetailPage />} />
           <Route path="/downloads" element={<DownloadsPage />} />
+          <Route path="/my-apps" element={<MyAppsPage />} />
           <Route path="/feeds" element={<FeedsPage />} />
           <Route path="/legal" element={<LegalPage />} />
           <Route path="*" element={<NotFoundPage />} />

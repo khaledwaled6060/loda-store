@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { api } from '../api';
 import { AppIcon } from '../components/AppIcon';
 import { AppCard, FavoriteButton } from '../components/AppCards';
@@ -7,11 +7,14 @@ import { DownloadButton } from '../components/DownloadButton';
 import { Icon } from '../components/Icons';
 import { CopyButton, EmptyState, ErrorBlock, LoadingBlock } from '../components/ui';
 import { formatBytes, formatDateTime, formatNumber } from '../../shared/format';
-import { useAsync, useMeta, useTitle } from '../state';
+import { useAsync, useAuth, useMeta, useTitle, useToast } from '../state';
 
 export function AppDetailPage() {
   const { slug = '' } = useParams();
   const { meta } = useMeta();
+  const { admin } = useAuth();
+  const toast = useToast();
+  const [tracking, setTracking] = useState(false);
   const result = useAsync(() => api.app(slug), [slug]);
   const app = result.data;
   const related = useAsync(async () => {
@@ -62,6 +65,18 @@ export function AppDetailPage() {
   const style = { ['--tint' as string]: app.tintColor || '#f5b942' } as CSSProperties;
   const fileBase = `${app.slug}-${app.version}.ipa`;
 
+  const trackApp = async () => {
+    setTracking(true);
+    try {
+      await api.createUserApp({ appId: app.id });
+      toast.success('أُضيف التطبيق إلى «تطبيقاتي».');
+    } catch (error) {
+      toast.error(error);
+    } finally {
+      setTracking(false);
+    }
+  };
+
   return (
     <div className="container">
       <nav className="row" style={{ paddingTop: 20, fontSize: '0.84rem', color: 'var(--faint)' }} aria-label="مسار التنقّل">
@@ -106,6 +121,12 @@ export function AppDetailPage() {
                 version={app.version}
               />
               <FavoriteButton id={app.id} name={app.name} />
+              {admin ? (
+                <button type="button" className="btn btn-ghost" disabled={tracking} onClick={() => void trackApp()}>
+                  <Icon name="bookmark" size={17} />
+                  {tracking ? 'جارٍ الإضافة…' : 'أضف إلى تطبيقاتي'}
+                </button>
+              ) : null}
               <Link to="/feeds" className="btn btn-ghost">
                 <Icon name="rss" size={17} />
                 التثبيت عبر أداتك

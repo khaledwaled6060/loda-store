@@ -169,6 +169,33 @@ export const adminUpdateSchema = z.object({
   role: adminRoleSchema,
 });
 
+export const userAppStatusSchema = z.enum(['pending', 'signed', 'installed'], {
+  message: 'حالة غير صالحة',
+});
+
+export const userAppCreateSchema = z
+  .object({
+    appId: z.string().trim().min(1).max(64).nullable().optional(),
+    sourceUrl: httpsUrlField(2048).nullable().optional(),
+    notes: optionalText(2000).nullable().optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasManual = Boolean(value.sourceUrl?.trim() || value.notes?.trim());
+    if (!value.appId && !hasManual) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['appId'],
+        message: 'اختر تطبيقًا من الكتالوج أو أدخل رابط مصدر/ملاحظات.',
+      });
+    }
+  });
+
+export const userAppUpdateSchema = z.object({
+  status: userAppStatusSchema.optional(),
+  sourceUrl: httpsUrlField(2048).nullable().optional(),
+  notes: optionalText(2000).nullable().optional(),
+});
+
 export const uploadCreateSchema = z
   .object({
     appId: z.string().trim().min(1).max(64).optional(),
