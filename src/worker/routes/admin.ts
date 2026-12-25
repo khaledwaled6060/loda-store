@@ -6,6 +6,8 @@ import {
   WORKER_VERSION,
 } from '../../shared/constants';
 import {
+  adminCreateSchema,
+  adminUpdateSchema,
   appCreateSchema,
   appStatusSchema,
   appUpdateSchema,
@@ -42,10 +44,15 @@ import {
   type ScreenshotRow,
   type VersionRow,
 } from '../db';
-import type { AppEnv } from '../env';
+import type { AdminRow, AppEnv } from '../env';
+import { PBKDF2_ITERATIONS } from '../../shared/constants';
+import type { AdminUser } from '../../shared/types';
+import { toAdminUser } from '../auth';
+import { hashPassword } from '../crypto';
 import {
   badRequest,
   conflict,
+  forbidden,
   newId,
   notFound,
   nowIso,
@@ -140,6 +147,29 @@ async function loadCategoryIfExists(env: AppEnv['Bindings'], categoryId: string 
 }
 
 export const adminRoutes = new Hono<AppEnv>();
+
+/** التحقق من الدور: المشاهد للقراءة فقط، المحرّر لإدارة المحتوى، المالك لكل شيء. */
+adminRoutes.use('/api/admin/*', async (c, next) => {
+  const role = c.get('admin').role ?? 'owner';
+  if (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'OPTIONS') {
+    await next();
+    return;
+  }
+  if (role === 'viewer') {
+    throw forbidden('حسابك بصلاحية المشاهدة فقط ولا يمكنه تعديل البيانات.');
+  }
+  if (role === 'editor') {
+    const path = c.req.path;
+    if (
+      path.startsWith('/api/admin/admins') ||
+      path.startsWith('/api/admin/settings') ||
+      path.startsWith('/api/admin/backups')
+    ) {
+      throw forbidden('هذه العملية متاحة للمالك فقط.');
+    }
+  }
+  await next();
+});
 
 /* ------------------------------- التطبيقات ------------------------------- */
 
@@ -864,6 +894,63 @@ adminRoutes.delete('/api/admin/backups/:file', async (c) => {
   if (!existing) throw notFound('النسخة الاحتياطية غير موجودة.');
   await c.env.BUCKET.delete(key);
   await logAudit(c.env, admin.id, 'backup.delete', 'backup', file);
+  return c.json({ ok: true });
+});
+
+/* إدارة حسابات المشرفين والأدوار (للمالك فقط) */
+
+adminRoutes.get('/api/admin/admins', async (c) => {
+  const result = await c.env.DB.prepare('SELECT * FROM admins ORDER BY created_at ASC').all<AdminRow>();
+  return c.json({ items: (result.results ?? []).map(toAdminUser) satisfies AdminUser[] });
+});
+
+adminRoutes.post('/api/admin/admins', async (c) => {
+  const admin = c.get('admin');
+  const body = validate(adminCreateSchema, await readJsonBody(c));
+  const existing = await c.env.DB.prepare('SELECT id FROM admins WHERE email = ?').bind(body.email).first();
+  if (existing) throw conflict('يوجد حساب مشرف بهذا البريد الإلكتروني بالفعل.');
+  const password = await hashPassword(body.password, PBKDF2_ITERATIONS);
+  const id = newId();
+  const now = nowIso();
+  await c.env.DB.prepare(
+    `INSERT INTO admins (id, email, role, password_hash, password_salt, iterations, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(id, body.email, body.role, password.hash, password.salt, password.iterations, now, now)
+    .run();
+  await logAudit(c.env, admin.id, 'admin.create', 'admin', id, { email: body.email, role: body.role });
+  const row = await c.env.DB.prepare('SELECT * FROM admins WHERE id = ?').bind(id).first<AdminRow>();
+  return c.json({ admin: row ? toAdminUser(row) : { id, email: body.email, role: body.role, createdAt: now, lastLoginAt: null } }, 201);
+});
+
+adminRoutes.patch('/api/admin/admins/:id', async (c) => {
+  const admin = c.get('admin');
+  const body = validate(adminUpdateSchema, await readJsonBody(c));
+  const target = await c.env.DB.prepare('SELECT * FROM admins WHERE id = ?').bind(c.req.param('id')).first<AdminRow>();
+  if (!target) throw notFound('حساب المشرف غير موجود.');
+  if (target.role === 'owner' && body.role !== 'owner') {
+    const owners = await c.env.DB.prepare("SELECT COUNT(*) AS count FROM admins WHERE role = 'owner'").first<{ count: number }>();
+    if (Number(owners?.count ?? 0) <= 1) throw conflict('لا يمكن إزالة صلاحية المالك الوحيد.');
+  }
+  await c.env.DB.prepare('UPDATE admins SET role = ?, updated_at = ? WHERE id = ?')
+    .bind(body.role, nowIso(), target.id)
+    .run();
+  await logAudit(c.env, admin.id, 'admin.update', 'admin', target.id, { role: body.role });
+  const updated = await c.env.DB.prepare('SELECT * FROM admins WHERE id = ?').bind(target.id).first<AdminRow>();
+  return c.json({ admin: updated ? toAdminUser(updated) : toAdminUser(target) });
+});
+
+adminRoutes.delete('/api/admin/admins/:id', async (c) => {
+  const admin = c.get('admin');
+  const target = await c.env.DB.prepare('SELECT * FROM admins WHERE id = ?').bind(c.req.param('id')).first<AdminRow>();
+  if (!target) throw notFound('حساب المشرف غير موجود.');
+  if (target.id === admin.id) throw badRequest('لا يمكنك حذف حسابك الحالي.');
+  if (target.role === 'owner') {
+    const owners = await c.env.DB.prepare("SELECT COUNT(*) AS count FROM admins WHERE role = 'owner'").first<{ count: number }>();
+    if (Number(owners?.count ?? 0) <= 1) throw conflict('لا يمكن حذف المالك الوحيد.');
+  }
+  await c.env.DB.prepare('DELETE FROM admins WHERE id = ?').bind(target.id).run();
+  await logAudit(c.env, admin.id, 'admin.delete', 'admin', target.id, { email: target.email });
   return c.json({ ok: true });
 });
 

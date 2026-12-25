@@ -1,6 +1,7 @@
 import type {
   AdminAppDetail,
   AdminAppSummary,
+  AdminRole,
   AdminScreenshotDto,
   AdminSessionResponse,
   AdminUploadDto,
@@ -224,6 +225,18 @@ export const api = {
   deleteBackup: (filename: string) =>
     request<{ ok: boolean }>(`/api/admin/backups/${encodeURIComponent(filename)}`, { method: 'DELETE' }),
   backupDownloadUrl: (filename: string) => `/api/admin/backups/${encodeURIComponent(filename)}`,
+
+  /* ------------------------------ المستخدمون والأدوار ------------------------------ */
+  adminUsers: () => request<{ items: AdminUser[] }>('/api/admin/admins'),
+  createAdminUser: (body: { email: string; password: string; role: AdminRole }) =>
+    request<{ admin: AdminUser }>('/api/admin/admins', { method: 'POST', body: jsonBody(body) }),
+  updateAdminRole: (id: string, role: AdminRole) =>
+    request<{ admin: AdminUser }>(`/api/admin/admins/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: jsonBody({ role }),
+    }),
+  deleteAdminUser: (id: string) =>
+    request<{ ok: boolean }>(`/api/admin/admins/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
 export type AdminUserType = AdminUser;

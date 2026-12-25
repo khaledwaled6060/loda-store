@@ -11,6 +11,7 @@ import { AdminLoginPage } from './admin/AdminLoginPage';
 import { AdminOverviewPage } from './admin/AdminOverviewPage';
 import { AdminSettingsPage } from './admin/AdminSettingsPage';
 import { AdminSystemPage } from './admin/AdminSystemPage';
+import { AdminUsersPage } from './admin/AdminUsersPage';
 import { StoreLayout } from './components/StoreLayout';
 import { AppDetailPage } from './pages/AppDetailPage';
 import { AppsPage } from './pages/AppsPage';
@@ -75,6 +76,7 @@ export function App() {
           <Route path="audit" element={<AdminAuditPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="system" element={<AdminSystemPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

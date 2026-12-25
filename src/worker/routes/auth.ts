@@ -78,8 +78,8 @@ authRoutes.post('/setup', async (c) => {
   const adminId = newId();
   const now = nowIso();
   const insert = await c.env.DB.prepare(
-    `INSERT INTO admins (id, email, password_hash, password_salt, iterations, created_at, updated_at)
-     SELECT ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO admins (id, email, role, password_hash, password_salt, iterations, created_at, updated_at)
+     SELECT ?, ?, 'owner', ?, ?, ?, ?, ?
      WHERE NOT EXISTS (SELECT 1 FROM admins)`,
   )
     .bind(adminId, body.email, password.hash, password.salt, password.iterations, now, now)
@@ -97,6 +97,7 @@ authRoutes.post('/setup', async (c) => {
       admin: {
         id: adminId,
         email: body.email,
+        role: 'owner',
         createdAt: now,
         lastLoginAt: null,
       },

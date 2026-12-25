@@ -4,7 +4,10 @@ import { Icon, type IconName } from '../components/Icons';
 import { LoadingBlock } from '../components/ui';
 import { useAuth, useMeta, useTheme } from '../state';
 
-const NAV_GROUPS: { label: string; items: { to: string; label: string; icon: IconName; end?: boolean }[] }[] = [
+const NAV_GROUPS: {
+  label: string;
+  items: { to: string; label: string; icon: IconName; end?: boolean; ownerOnly?: boolean }[];
+}[] = [
   {
     label: 'المتجر',
     items: [
@@ -17,9 +20,10 @@ const NAV_GROUPS: { label: string; items: { to: string; label: string; icon: Ico
   {
     label: 'التشغيل',
     items: [
-      { to: '/admin/backups', label: 'النسخ الاحتياطي', icon: 'archive' },
+      { to: '/admin/backups', label: 'النسخ الاحتياطي', icon: 'archive', ownerOnly: true },
       { to: '/admin/audit', label: 'سجل النشاط', icon: 'fileText' },
-      { to: '/admin/settings', label: 'إعدادات الموقع', icon: 'settings' },
+      { to: '/admin/settings', label: 'إعدادات الموقع', icon: 'settings', ownerOnly: true },
+      { to: '/admin/users', label: 'المستخدمون والصلاحيات', icon: 'shield', ownerOnly: true },
       { to: '/admin/system', label: 'حالة النظام', icon: 'activity' },
     ],
   },
@@ -35,6 +39,7 @@ function pageTitle(pathname: string): string {
   if (pathname.startsWith('/admin/backups')) return 'النسخ الاحتياطي';
   if (pathname.startsWith('/admin/audit')) return 'سجل النشاط';
   if (pathname.startsWith('/admin/settings')) return 'إعدادات الموقع';
+  if (pathname.startsWith('/admin/users')) return 'المستخدمون والصلاحيات';
   if (pathname.startsWith('/admin/system')) return 'حالة النظام';
   return 'لوحة الإدارة';
 }
@@ -94,8 +99,10 @@ export function AdminLayout() {
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
               <div className="admin-nav-label">{group.label}</div>
-              {group.items.map((item) => (
-                <NavLink
+              {group.items
+                .filter((item) => !item.ownerOnly || admin.role === 'owner')
+                .map((item) => (
+                  <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
@@ -116,7 +123,7 @@ export function AdminLayout() {
             </span>
             <div className="grow" style={{ minWidth: 0 }}>
               <strong title={admin.email}>{admin.email}</strong>
-              <span>مشرف المتجر</span>
+              <span>مشرف المتجر · {admin.role === 'owner' ? 'مالك' : admin.role === 'editor' ? 'محرّر' : 'مشاهد'}</span>
             </div>
           </div>
           <div className="row gap-sm">

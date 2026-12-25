@@ -157,6 +157,18 @@ export const changePasswordSchema = z.object({
   newPassword: strongPasswordSchema,
 });
 
+export const adminRoleSchema = z.enum(['owner', 'editor', 'viewer'], { message: 'دور غير صالح' });
+
+export const adminCreateSchema = z.object({
+  email: z.string().trim().toLowerCase().max(254).regex(EMAIL_RE, 'البريد الإلكتروني غير صالح'),
+  password: strongPasswordSchema,
+  role: adminRoleSchema.optional().default('editor'),
+});
+
+export const adminUpdateSchema = z.object({
+  role: adminRoleSchema,
+});
+
 export const uploadCreateSchema = z
   .object({
     appId: z.string().trim().min(1).max(64).optional(),

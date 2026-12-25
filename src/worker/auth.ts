@@ -68,6 +68,7 @@ export function toAdminUser(row: AdminRow): AdminUser {
   return {
     id: row.id,
     email: row.email,
+    role: row.role ?? 'owner',
     createdAt: row.created_at,
     lastLoginAt: row.last_login_at,
   };
@@ -79,7 +80,7 @@ export const requireAdmin = createMiddleware<AppEnv>(async (c, next) => {
   const tokenHash = await sha256Hex(token);
   const now = nowIso();
   const row = await c.env.DB.prepare(
-    `SELECT s.id AS session_id, s.expires_at, a.id, a.email, a.password_hash, a.password_salt,
+    `SELECT s.id AS session_id, s.expires_at, a.id, a.email, a.role, a.password_hash, a.password_salt,
             a.iterations, a.created_at, a.updated_at, a.last_login_at
      FROM sessions s JOIN admins a ON a.id = s.admin_id
      WHERE s.token_hash = ? AND s.expires_at > ?`,

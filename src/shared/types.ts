@@ -127,9 +127,12 @@ export interface PublicMeta extends SiteSettings {
   feeds: FeedUrls;
 }
 
+export type AdminRole = 'owner' | 'editor' | 'viewer';
+
 export interface AdminUser {
   id: string;
   email: string;
+  role: AdminRole;
   createdAt: string;
   lastLoginAt: string | null;
 }

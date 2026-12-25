@@ -14,6 +14,7 @@ export interface Env {
 export interface AdminRow {
   id: string;
   email: string;
+  role: 'owner' | 'editor' | 'viewer';
   password_hash: string;
   password_salt: string;
   iterations: number;
