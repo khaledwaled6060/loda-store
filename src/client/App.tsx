@@ -14,6 +14,7 @@ import { AdminSystemPage } from './admin/AdminSystemPage';
 import { StoreLayout } from './components/StoreLayout';
 import { AppDetailPage } from './pages/AppDetailPage';
 import { AppsPage } from './pages/AppsPage';
+import { DownloadsPage } from './pages/DownloadsPage';
 import { FeedsPage } from './pages/FeedsPage';
 import { HomePage } from './pages/HomePage';
 import { LegalPage } from './pages/LegalPage';
@@ -55,6 +56,7 @@ export function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/apps" element={<AppsPage />} />
           <Route path="/apps/:slug" element={<AppDetailPage />} />
+          <Route path="/downloads" element={<DownloadsPage />} />
           <Route path="/feeds" element={<FeedsPage />} />
           <Route path="/legal" element={<LegalPage />} />
           <Route path="*" element={<NotFoundPage />} />

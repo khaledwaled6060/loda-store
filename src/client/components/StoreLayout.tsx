@@ -6,6 +6,7 @@ import { Icon } from './Icons';
 const NAV_ITEMS = [
   { to: '/', label: 'الرئيسية', end: true },
   { to: '/apps', label: 'التطبيقات', end: false },
+  { to: '/downloads', label: 'التنزيلات', end: true },
   { to: '/feeds', label: 'المغذيات', end: true },
   { to: '/legal', label: 'السياسة والمحتوى', end: true },
 ];
@@ -89,6 +90,12 @@ export function SiteHeader() {
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
           </button>
+          <Link to="/apps?favorites=1" className="icon-btn" aria-label="المفضلة" title="المفضلة">
+            <Icon name="heart" size={19} />
+          </Link>
+          <Link to="/downloads" className="icon-btn" aria-label="سجل التنزيلات" title="سجل التنزيلات">
+            <Icon name="download" size={19} />
+          </Link>
           <Link to="/admin" className="icon-btn" aria-label="لوحة الإدارة" title="لوحة الإدارة">
             <Icon name="shield" size={19} />
           </Link>
@@ -130,6 +137,8 @@ export function SiteFooter() {
             <ul>
               <li><Link to="/">الرئيسية</Link></li>
               <li><Link to="/apps">جميع التطبيقات</Link></li>
+              <li><Link to="/apps?favorites=1">المفضلة</Link></li>
+              <li><Link to="/downloads">سجل التنزيلات</Link></li>
               <li><Link to="/feeds">مغذيات المتجر</Link></li>
               <li><Link to="/legal">سياسة المحتوى</Link></li>
             </ul>

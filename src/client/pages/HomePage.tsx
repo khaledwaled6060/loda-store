@@ -38,18 +38,24 @@ export function HomePage() {
   const [query, setQuery] = useState('');
   useTitle(meta ? `${meta.siteName} | ${meta.tagline}` : 'متجر لودا | تطبيقات iOS المصرّح بها');
 
-  const catalog = useAsync<{ featured: PublicAppListResponse; latest: PublicAppListResponse }>(async () => {
-    const [featured, latest] = await Promise.all([
+  const catalog = useAsync<{
+    featured: PublicAppListResponse;
+    latest: PublicAppListResponse;
+    popular: PublicAppListResponse;
+  }>(async () => {
+    const [featured, latest, popular] = await Promise.all([
       api.apps({ featured: true, sort: 'featured', limit: 6 }),
       api.apps({ sort: 'newest', limit: 8 }),
+      api.apps({ sort: 'downloads', limit: 8 }),
     ]);
-    return { featured, latest };
+    return { featured, latest, popular };
   }, []);
 
   const totalApps = meta?.stats.apps ?? catalog.data?.latest.total ?? 0;
   const hasApps = totalApps > 0;
   const featured = catalog.data?.featured.items ?? [];
   const latest = catalog.data?.latest.items ?? [];
+  const popular = catalog.data?.popular.items ?? [];
 
   const headline = useMemo(() => {
     const tagline = meta?.tagline ?? 'تطبيقات iOS المصرّح بها، في مكان واحد أنيق.';
@@ -244,12 +250,32 @@ export function HomePage() {
                 </div>
               ) : null}
 
+              {popular.length > 0 ? (
+                <div>
+                  <div className="section-head">
+                    <div>
+                      <span className="eyebrow">رائج الآن</span>
+                      <h2>الأكثر تنزيلًا</h2>
+                    </div>
+                    <Link to="/apps?sort=downloads" className="btn btn-ghost btn-sm">
+                      عرض الكل
+                      <Icon name="arrowLeft" size={16} />
+                    </Link>
+                  </div>
+                  <div className="app-grid">
+                    {popular.map((app) => (
+                      <AppCard key={app.id} app={app} />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               {latest.length > 0 ? (
                 <div>
                   <div className="section-head">
                     <div>
-                      <span className="eyebrow">أحدث الإضافات</span>
-                      <h2>أحدث التطبيقات</h2>
+                      <span className="eyebrow">أحدث الإضافات والتحديثات</span>
+                      <h2>حديثًا في لودا</h2>
                     </div>
                     <Link to="/apps?sort=newest" className="btn btn-ghost btn-sm">
                       عرض الكل

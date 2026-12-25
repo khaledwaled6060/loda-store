@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { CSSProperties } from 'react';
 import { api } from '../api';
 import { AppIcon } from '../components/AppIcon';
+import { AppCard, FavoriteButton } from '../components/AppCards';
 import { DownloadButton } from '../components/DownloadButton';
 import { Icon } from '../components/Icons';
 import { CopyButton, EmptyState, ErrorBlock, LoadingBlock } from '../components/ui';
@@ -13,6 +14,11 @@ export function AppDetailPage() {
   const { meta } = useMeta();
   const result = useAsync(() => api.app(slug), [slug]);
   const app = result.data;
+  const related = useAsync(async () => {
+    if (!result.data) return [];
+    const data = await api.apps({ category: result.data.category?.slug, sort: 'downloads', limit: 6 });
+    return data.items.filter((item) => item.id !== result.data?.id).slice(0, 4);
+  }, [result.data?.id, result.data?.category?.slug]);
   useTitle(app ? `${app.name} | ${meta?.siteName ?? 'متجر لودا'}` : 'تفاصيل التطبيق | متجر لودا');
 
   if (result.loading && !result.data) {
@@ -94,7 +100,12 @@ export function AppDetailPage() {
                 path={app.downloadPath}
                 fileName={fileBase}
                 label={`تنزيل IPA — ${formatBytes(app.sizeBytes)}`}
+                sha256={latest?.sha256}
+                sizeBytes={app.sizeBytes}
+                appSlug={app.slug}
+                version={app.version}
               />
+              <FavoriteButton id={app.id} name={app.name} />
               <Link to="/feeds" className="btn btn-ghost">
                 <Icon name="rss" size={17} />
                 التثبيت عبر أداتك
@@ -204,6 +215,10 @@ export function AppDetailPage() {
                     icon="download"
                     variant={index === 0 ? 'primary' : 'ghost'}
                     size="sm"
+                    sha256={version.sha256}
+                    sizeBytes={version.sizeBytes}
+                    appSlug={app.slug}
+                    version={version.version}
                   />
                 </article>
               ))}
@@ -291,6 +306,26 @@ export function AppDetailPage() {
           </div>
         </aside>
       </div>
+
+      {related.data && related.data.length > 0 ? (
+        <section className="section" style={{ paddingTop: 28 }}>
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">قد يعجبك أيضًا</span>
+              <h2>تطبيقات ذات صلة</h2>
+            </div>
+            <Link to={`/apps?category=${encodeURIComponent(app.category?.slug ?? '')}`} className="btn btn-ghost btn-sm">
+              المزيد في التصنيف
+              <Icon name="chevronLeft" size={15} />
+            </Link>
+          </div>
+          <div className="app-grid">
+            {related.data.map((item) => (
+              <AppCard key={item.id} app={item} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

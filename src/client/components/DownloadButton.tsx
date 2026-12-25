@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Icon, type IconName } from './Icons';
-
-type Phase = 'idle' | 'checking' | 'started' | 'error';
+import { downloadManager, useDownloadRecord } from '../lib/download-manager';
+import { formatEta, formatSpeed, formatTransferBytes, transferPercent } from '../lib/format-transfer';
 
 export function DownloadButton({
   path,
@@ -11,6 +11,10 @@ export function DownloadButton({
   variant = 'primary',
   size = 'lg',
   note,
+  sha256,
+  sizeBytes,
+  appSlug,
+  version,
 }: {
   path: string;
   fileName?: string;
@@ -19,107 +23,147 @@ export function DownloadButton({
   variant?: 'primary' | 'ghost' | 'soft';
   size?: 'md' | 'lg' | 'sm';
   note?: string;
+  sha256?: string;
+  sizeBytes?: number;
+  appSlug?: string;
+  version?: string;
 }) {
-  const [phase, setPhase] = useState<Phase>('idle');
-  const [message, setMessage] = useState('');
-  const resetTimer = useRef<number | null>(null);
-  const alive = useRef(true);
+  const record = useDownloadRecord(path);
+  const status = record?.status ?? 'idle';
+  const busy = status === 'queued' || status === 'verifying';
+  const percent = record ? transferPercent(record.downloadedBytes, record.sizeBytes) : 0;
 
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      if (resetTimer.current) window.clearTimeout(resetTimer.current);
-    };
-  }, []);
-
-  const scheduleReset = (delay: number) => {
-    if (resetTimer.current) window.clearTimeout(resetTimer.current);
-    resetTimer.current = window.setTimeout(() => {
-      if (alive.current) {
-        setPhase('idle');
-        setMessage('');
-      }
-    }, delay);
+  const start = () => {
+    downloadManager.start({
+      path,
+      fileName: fileName || path.split('/').pop() || 'app.ipa',
+      sha256,
+      sizeBytes,
+      appSlug,
+      version,
+    });
   };
 
-  const start = async () => {
-    if (!path || phase === 'checking') return;
-    if (resetTimer.current) window.clearTimeout(resetTimer.current);
-    setPhase('checking');
-    setMessage('جارٍ التحقق من توفر الملف على الخادم…');
-    try {
-      const response = await fetch(path, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store' });
-      if (!alive.current) return;
-      if (!response.ok) {
-        setPhase('error');
-        setMessage(
-          response.status === 404
-            ? 'الملف غير متاح حاليًا على الخادم. حاول لاحقًا أو أبلغ الإدارة.'
-            : `تعذّر تجهيز التنزيل (رمز ${response.status}). حاول مرة أخرى.`,
-        );
-        scheduleReset(6000);
-        return;
-      }
-
-      const anchor = document.createElement('a');
-      anchor.href = path;
-      if (fileName) anchor.download = fileName;
-      anchor.rel = 'noopener';
-      anchor.style.display = 'none';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-
-      setPhase('started');
-      setMessage('بدأ التنزيل. تابع التقدم من مدير التنزيلات في متصفحك.');
-      scheduleReset(9000);
-    } catch {
-      if (!alive.current) return;
-      setPhase('error');
-      setMessage('تعذّر الاتصال بالخادم. تحقق من اتصالك ثم أعد المحاولة.');
-      scheduleReset(6000);
-    }
-  };
-
-  const busy = phase === 'checking';
   const buttonClass = `btn btn-${variant}${size === 'lg' ? ' btn-lg' : size === 'sm' ? ' btn-sm' : ''}`;
+  const statusMessage = (() => {
+    if (!record) return null;
+    switch (status) {
+      case 'downloading':
+        return `${formatTransferBytes(record.downloadedBytes, record.sizeBytes)} · ${formatSpeed(record.speedBps)}${record.etaSeconds !== null ? ` · متبقي ${formatEta(record.etaSeconds)}` : ''}`;
+      case 'paused':
+        return 'متوقف مؤقتًا — يمكنك الاستئناف من حيث توقّف.';
+      case 'verifying':
+        return 'جارٍ التحقق من بصمة SHA-256…';
+      case 'completed':
+        return record.verified ? 'تم التنزيل والتحقق من البصمة. التثبيت يتم عبر أداة التثبيت الجانبي.' : 'تم التنزيل. التثبيت يتم عبر أداة التثبيت الجانبي.';
+      case 'native':
+        return record.error || 'بدأ التنزيل في مدير تنزيلات المتصفح.';
+      case 'error':
+        return record.error || 'تعذّر إكمال التنزيل.';
+      default:
+        return 'جارٍ تجهيز التنزيل…';
+    }
+  })();
 
   return (
-    <div className="stack" style={{ gap: 8, minWidth: 'min(100%, 240px)' }}>
-      <button
-        type="button"
-        className={buttonClass}
-        onClick={() => void start()}
-        disabled={!path || busy}
-        aria-busy={busy}
-      >
-        {busy ? <span className="spinner" aria-hidden="true" /> : <Icon name={phase === 'started' ? 'check' : icon} size={19} />}
-        <span>{busy ? 'جارٍ تجهيز التنزيل…' : phase === 'started' ? 'بدأ التنزيل' : label}</span>
-      </button>
+    <div className="stack download-widget" style={{ gap: 8, minWidth: 'min(100%, 260px)' }}>
+      <div className="row gap-sm" style={{ flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={buttonClass}
+          onClick={start}
+          disabled={!path || busy || status === 'downloading'}
+          aria-busy={busy || status === 'downloading'}
+        >
+          {busy ? (
+            <span className="spinner" aria-hidden="true" />
+          ) : (
+            <Icon name={status === 'completed' || status === 'native' ? 'checkCircle' : icon} size={19} />
+          )}
+          <span>
+            {status === 'completed'
+              ? 'تم التنزيل'
+              : status === 'native'
+                ? 'بدأ التنزيل'
+                : busy
+                  ? 'جارٍ التحقق…'
+                  : status === 'downloading'
+                    ? `جارٍ التنزيل ${percent}%`
+                    : label}
+          </span>
+        </button>
 
-      {phase === 'checking' || phase === 'started' ? (
+        {status === 'downloading' ? (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => downloadManager.pause(path)}
+            aria-label="إيقاف التنزيل مؤقتًا"
+          >
+            <Icon name="x" size={15} />
+            إيقاف مؤقت
+          </button>
+        ) : null}
+
+        {status === 'paused' ? (
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={() => downloadManager.resume(path)}
+          >
+            <Icon name="refresh" size={15} />
+            استئناف
+          </button>
+        ) : null}
+
+        {status === 'error' ? (
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={() => downloadManager.retry(path)}
+          >
+            <Icon name="refresh" size={15} />
+            إعادة المحاولة
+          </button>
+        ) : null}
+      </div>
+
+      {status === 'downloading' || status === 'paused' || status === 'verifying' ? (
         <div
-          className={`progress${phase === 'checking' ? ' progress-indeterminate' : ''}`}
+          className={`progress${status === 'verifying' ? ' progress-indeterminate' : ''}`}
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="حالة تجهيز التنزيل"
+          aria-valuenow={status === 'verifying' ? undefined : percent}
+          aria-label="تقدّم التنزيل"
         >
-          <div className="progress-bar" style={{ width: phase === 'started' ? '100%' : undefined }} />
+          <div className="progress-bar" style={status === 'verifying' ? undefined : { width: `${percent}%` }} />
         </div>
       ) : null}
 
-      {phase !== 'idle' && message ? (
+      {statusMessage ? (
         <span
-          className={`field-hint${phase === 'error' ? ' field-error' : ''}`}
-          role={phase === 'error' ? 'alert' : 'status'}
-          style={phase === 'error' ? undefined : { color: phase === 'started' ? 'var(--success)' : undefined }}
+          className={`field-hint${status === 'error' ? ' field-error' : ''}`}
+          role={status === 'error' ? 'alert' : 'status'}
+          style={
+            status === 'completed' || status === 'native'
+              ? { color: 'var(--success)' }
+              : undefined
+          }
         >
-          {message}
+          {statusMessage}
+          {status === 'completed' || status === 'native' ? (
+            <>
+              {' · '}
+              <Link to="/downloads" style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}>
+                سجل التنزيلات
+              </Link>
+            </>
+          ) : null}
         </span>
+      ) : status === 'idle' && note ? (
+        <span className="field-hint">{note}</span>
       ) : null}
-      {phase === 'idle' && note ? <span className="field-hint">{note}</span> : null}
     </div>
   );
 }

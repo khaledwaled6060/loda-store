@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { AppCard } from '../components/AppCards';
+import { AppIcon } from '../components/AppIcon';
 import { Icon } from '../components/Icons';
 import { EmptyState, ErrorBlock, Pagination } from '../components/ui';
+import { useFavorites } from '../lib/favorites';
+import type { PublicAppSummary } from '../../shared/types';
 import { useAsync, useMeta, useTitle } from '../state';
 
 const SORT_OPTIONS = [
@@ -18,13 +21,18 @@ const PAGE_SIZE = 12;
 
 export function AppsPage() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const { meta } = useMeta();
+  const { ids: favoriteIds } = useFavorites();
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const sort = params.get('sort') ?? 'featured';
+  const favoritesOnly = params.get('favorites') === '1';
   const page = Math.max(1, Math.trunc(Number(params.get('page') ?? '1')) || 1);
   const [localQuery, setLocalQuery] = useState(q);
-  useTitle(`التطبيقات | ${meta?.siteName ?? 'متجر لودا'}`);
+  const [suggestions, setSuggestions] = useState<PublicAppSummary[]>([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  useTitle(`${favoritesOnly ? 'المفضلة' : 'التطبيقات'} | ${meta?.siteName ?? 'متجر لودا'}`);
 
   useEffect(() => {
     setLocalQuery(q);
@@ -49,6 +57,29 @@ export function AppsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localQuery]);
 
+  useEffect(() => {
+    const trimmed = localQuery.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void api
+        .apps({ q: trimmed, limit: 6 })
+        .then((data) => {
+          if (!cancelled) setSuggestions(data.items);
+        })
+        .catch(() => {
+          if (!cancelled) setSuggestions([]);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [localQuery]);
+
   const updateParam = (key: string, value: string, replace = false) => {
     setParams(
       (current) => {
@@ -62,10 +93,18 @@ export function AppsPage() {
     );
   };
 
-  const result = useAsync(
-    () => api.apps({ q, category, sort, page, limit: PAGE_SIZE }),
-    [q, category, sort, page],
-  );
+  const result = useAsync(async () => {
+    const data = await api.apps({
+      q,
+      category,
+      sort,
+      page: favoritesOnly ? 1 : page,
+      limit: favoritesOnly ? 100 : PAGE_SIZE,
+    });
+    if (!favoritesOnly) return data;
+    const items = data.items.filter((app) => favoriteIds.includes(app.id));
+    return { items, total: items.length, page: 1, pageSize: 100, totalPages: 1 };
+  }, [q, category, sort, page, favoritesOnly, favoriteIds]);
 
   const categories = meta?.categories ?? [];
   const activeCategory = useMemo(
@@ -75,18 +114,20 @@ export function AppsPage() {
 
   const resetFilters = () => {
     setLocalQuery('');
+    setSuggestOpen(false);
     setParams(new URLSearchParams());
   };
 
-  const hasFilters = Boolean(q || category || sort !== 'featured');
+  const hasFilters = Boolean(q || category || favoritesOnly || sort !== 'featured');
   const data = result.data;
   const totalPages = data?.totalPages ?? 1;
+  const showSuggestions = suggestOpen && suggestions.length > 0 && localQuery.trim().length >= 2;
 
   return (
     <div className="container">
       <div className="page-head">
         <span className="eyebrow">كتالوج لودا</span>
-        <h1>التطبيقات</h1>
+        <h1>{favoritesOnly ? 'التطبيقات المفضلة' : 'التطبيقات'}</h1>
         <p>
           استعرض تطبيقات iOS المصرّح بها، وابحث بالاسم أو المطوّر أو معرّف الحزمة. كل إصدار يمرّ بتحقق تقني قبل النشر.
         </p>
@@ -94,15 +135,63 @@ export function AppsPage() {
 
       <div className="toolbar">
         <div className="toolbar-row">
-          <div className="toolbar-search">
-            <Icon name="search" size={18} />
-            <input
-              type="search"
-              value={localQuery}
-              onChange={(event) => setLocalQuery(event.target.value)}
-              placeholder="ابحث عن تطبيق، مطوّر، أو معرّف حزمة…"
-              aria-label="البحث في التطبيقات"
-            />
+          <div className="search-suggest">
+            <div className="toolbar-search">
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                value={localQuery}
+                onChange={(event) => {
+                  setLocalQuery(event.target.value);
+                  setSuggestOpen(true);
+                }}
+                onFocus={() => setSuggestOpen(true)}
+                onBlur={() => window.setTimeout(() => setSuggestOpen(false), 180)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setSuggestOpen(false);
+                }}
+                placeholder="ابحث عن تطبيق، مطوّر، أو معرّف حزمة…"
+                aria-label="البحث في التطبيقات"
+                aria-autocomplete="list"
+                aria-expanded={showSuggestions}
+              />
+            </div>
+            {showSuggestions ? (
+              <div className="search-suggest-list" role="listbox" aria-label="اقتراحات البحث">
+                {suggestions.map((app) => (
+                  <button
+                    key={app.id}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    className="search-suggest-item"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setSuggestOpen(false);
+                      navigate(`/apps/${app.slug}`);
+                    }}
+                  >
+                    <AppIcon name={app.name} iconUrl={app.iconUrl} tintColor={app.tintColor} size={32} />
+                    <span>
+                      <strong>{app.name}</strong>
+                      <small>{app.developerName} · الإصدار {app.version}</small>
+                    </span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="search-suggest-item search-suggest-all"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setSuggestOpen(false);
+                    updateParam('q', localQuery.trim());
+                  }}
+                >
+                  <Icon name="search" size={15} />
+                  عرض كل النتائج لـ «{localQuery.trim()}»
+                </button>
+              </div>
+            ) : null}
           </div>
           <label className="sr-only" htmlFor="apps-sort">
             ترتيب النتائج
@@ -125,11 +214,26 @@ export function AppsPage() {
           <button
             type="button"
             className="chip"
-            aria-pressed={!category}
-            onClick={() => updateParam('category', '')}
+            aria-pressed={!category && !favoritesOnly}
+            onClick={() => {
+              updateParam('category', '');
+              updateParam('favorites', '');
+            }}
           >
             <Icon name="grid" size={15} />
             الكل
+          </button>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={favoritesOnly}
+            onClick={() => updateParam('favorites', favoritesOnly ? '' : '1')}
+          >
+            <Icon name="heart" size={15} />
+            المفضلة
+            <span className="badge badge-muted" style={{ padding: '1px 7px', fontSize: '0.7rem' }}>
+              {favoriteIds.length}
+            </span>
           </button>
           {categories.map((item) => (
             <button
@@ -163,6 +267,7 @@ export function AppsPage() {
                 : `عرض ${data.items.length} من ${data.total} تطبيق`}
               {q ? ` لنتيجة البحث «${q}»` : ''}
               {activeCategory ? ` في تصنيف ${activeCategory.nameAr}` : ''}
+              {favoritesOnly ? ' في المفضلة' : ''}
             </span>
             {hasFilters ? (
               <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters} style={{ marginInlineStart: 6 }}>
@@ -204,6 +309,13 @@ export function AppsPage() {
               }}
             />
           </>
+        ) : favoritesOnly ? (
+          <EmptyState
+            icon="heart"
+            title="المفضلة فارغة"
+            description="اضغط على أيقونة القلب في أي تطبيق لإضافته إلى قائمتك المفضلة على هذا الجهاز."
+            action={<Link to="/apps" className="btn btn-primary">تصفّح التطبيقات</Link>}
+          />
         ) : data && data.total === 0 && !hasFilters && !q && !category ? (
           <EmptyState
             icon="package"
@@ -229,8 +341,8 @@ export function AppsPage() {
             description="جرّب كلمات بحث مختلفة أو أزل الفلاتر. نبحث بالاسم العربي والإنجليزي، اسم المطوّر، وصف التطبيق، ومعرّف الحزمة."
             action={
               <button type="button" className="btn btn-primary" onClick={resetFilters}>
-                <Icon name="refresh" size={17} />
-                عرض كل التطبيقات
+                <Icon name="x" size={16} />
+                مسح الفلاتر
               </button>
             }
           />

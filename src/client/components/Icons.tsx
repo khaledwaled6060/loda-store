@@ -57,7 +57,10 @@ export type IconName =
   | 'archive'
   | 'key'
   | 'bolt'
-  | 'scan';
+  | 'scan'
+  | 'heart'
+  | 'bookmark'
+  | 'pause';
 
 const PATHS: Record<IconName, ReactNode> = {
   search: (
@@ -360,6 +363,13 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
       <path d="M7 12h10" />
+    </>
+  ),
+  heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z" />,
+  bookmark: <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />,
+  pause: (
+    <>
+      <path d="M8 5v14M16 5v14" />
     </>
   ),
 };

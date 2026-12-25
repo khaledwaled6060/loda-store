@@ -844,3 +844,96 @@
 .legal p, .legal li { color: var(--muted); font-size: 0.96rem; line-height: 1.95; }
 .legal ul { list-style: disc; padding-inline-start: 22px; display: grid; gap: 6px; margin-top: 8px; }
 .legal .card { margin-top: 16px; }
+
+/* المفضلة واقتراحات البحث ومدير التنزيلات */
+.app-card-shell,
+.featured-card-shell { position: relative; display: block; min-width: 0; }
+.app-card-shell .app-card,
+.featured-card-shell .featured-card { height: 100%; }
+.favorite-btn {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--faint);
+  cursor: pointer;
+  transition: transform 0.18s ease, color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.favorite-btn.is-compact { width: 30px; height: 30px; border-radius: 9px; }
+.favorite-btn:hover { color: var(--saffron); border-color: var(--saffron-line); transform: scale(1.06); }
+.favorite-btn.is-active { color: #fb7185; border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.12); }
+.favorite-btn.is-active svg { fill: currentColor; }
+.favorite-btn:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
+
+.search-suggest {
+  position: relative;
+}
+.search-suggest-list {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 6px);
+  z-index: 20;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  max-height: 320px;
+  overflow: auto;
+}
+.search-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+.search-suggest-item:hover,
+.search-suggest-item:focus-visible { background: var(--saffron-soft); outline: none; }
+.search-suggest-item img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+.search-suggest-item span { display: grid; gap: 1px; min-width: 0; }
+.search-suggest-item strong { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-suggest-item small { color: var(--faint); font-size: 0.74rem; }
+.search-suggest-all { color: var(--accent-text); font-weight: 600; font-size: 0.82rem; }
+
+.download-widget .progress { margin-top: 2px; }
+.download-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  flex-wrap: wrap;
+}
+.download-record-main { display: grid; gap: 4px; min-width: 220px; flex: 1; }
+.download-record-main strong { font-size: 0.92rem; }
+.download-record-main small { color: var(--faint); font-size: 0.78rem; }
+.download-record-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.download-summary {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.download-summary .card { padding: 14px 18px; flex: 1; min-width: 160px; }
+.download-summary strong { display: block; font-family: var(--font-display); font-size: 1.3rem; }
+.download-summary span { color: var(--faint); font-size: 0.8rem; }
